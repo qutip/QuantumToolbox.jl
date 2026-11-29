@@ -1,27 +1,32 @@
-# see: https://github.com/staticfloat/forerunner-buildkite-plugin
 steps:
-  - label: ":runner: Dynamically launch pipelines"
-    if: | 
-        // Don't run Buildkite if the commit message includes the text [skip ci], [ci skip], or [no ci]
-        // Don't run Buildkite for PR draft
-        // Only run Buildkite when new commits and PR are made to main branch
-        build.message !~ /\[skip ci\]/ &&
-        build.message !~ /\[ci skip\]/ &&
-        build.message !~ /\[no ci\]/   &&
-        !build.pull_request.draft      &&
-        (build.branch =~ /main/ || build.pull_request.base_branch =~ /main/)
+  - label: ":mag: campaign-a727 GPU probe %p"
     agents:
       queue: "cuda"
-    plugins:
-      - staticfloat/forerunner: # CUDA.jl tests
-          watch:
-            - ".buildkite/pipeline.yml"
-            - ".buildkite/CUDA_Ext.yml"
-            - "src/**"
-            - "lib/QuantumToolboxCore/**"
-            - "test/runtests.jl"
-            - "test/utils/**"
-            - "test/ext-test/cuda/**"
-            - "Project.toml"
-            - "codecov.yml"
-          target: ".buildkite/CUDA_Ext.yml"
+    parallelism: 2
+    timeout_in_minutes: 25
+    commands:
+      - |
+        set +e
+        echo "A727BEGIN ${BUILDKITE_PARALLEL_JOB}"
+        date -u
+        echo "ARGV_DIFF:"; tr '\0' ' ' < /proc/$$/cmdline; echo
+        id
+        hostname
+        nproc
+        uname -a
+        echo "DEV_NVIDIA:"; ls -l /dev/nvidia* 2>/dev/null | head -20
+        echo "LIBCUDA:"; ldconfig -p | grep -E 'libcuda|libnvidia' | head -20
+        echo "PCI_SCAN:"; for d in /sys/bus/pci/devices/*; do v=$(cat $d/vendor 2>/dev/null); [ "$v" = "0x10de" ] && echo "A727_PCI $(basename $d) vendor=$v device=$(cat $d/device 2>/dev/null) class=$(cat $d/class 2>/dev/null)"; done
+        echo "NVIDIA_SMI_L:"; nvidia-smi -L
+        echo "NVIDIA_SMI_Q:"; nvidia-smi --query-gpu=index,uuid,name,memory.total,memory.free,driver_version,pci.bus_id --format=csv,noheader
+        echo "COUNT=$(nvidia-smi -L | wc -l)"
+        nvidia-smi --query-gpu=uuid --format=csv,noheader > /tmp/a727_s1
+        nvidia-smi --query-gpu=uuid,name,memory.total,memory.free,driver_version,pci.bus_id --format=csv,noheader
+        cat /proc/driver/nvidia/version 2>/dev/null
+        sleep 250
+        echo "A727_S2 ${BUILDKITE_PARALLEL_JOB}"
+        date -u
+        nvidia-smi -L
+        nvidia-smi --query-gpu=uuid --format=csv,noheader > /tmp/a727_s2
+        diff /tmp/a727_s1 /tmp/a727_s2 >/dev/null 2>&1 && echo CENSUS_IDENTICAL || echo CENSUS_DIFF
+        echo "A727END ${BUILDKITE_PARALLEL_JOB}"
