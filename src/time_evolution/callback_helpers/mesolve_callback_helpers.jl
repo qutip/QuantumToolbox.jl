@@ -25,11 +25,12 @@ function _save_func_mesolve(u, integrator, e_ops, progr, iter, expvals)
     # to reshape u to make it a matrix, but we reshape the e_ops once.
 
     # Notice: when matrix_form = Val(true), u is a matrix, while op is still the
-    # vectorized form of the operator. This still works because the dot function
-    # treats the second argument as a vector regardless of its actual shape.
+    # vectorized form of the operator.
+    # If op is sparse, this falls to unoptimized generic methods. So, we convert u to a vector as a workaround.
+    u_vec = vec(u)
 
     for (i, op) in enumerate(e_ops)
-        @inbounds expvals[i, iter[]] = dot(op, u)
+        @inbounds expvals[i, iter[]] = dot(op, u_vec)
     end
     iter[] += 1
 

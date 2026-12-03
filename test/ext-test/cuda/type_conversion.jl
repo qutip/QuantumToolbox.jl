@@ -2,6 +2,7 @@ using Test
 using QuantumToolbox
 using CUDA
 using CUDA.cuSPARSE
+using Adapt
 
 @testset "CUDA (type conversion)" verbose = true begin
     # Test that scalar indexing is disallowed
@@ -21,47 +22,45 @@ using CUDA.cuSPARSE
     Xsf = to_sparse(Xdf)
     Xsc = to_sparse(Xdc)
 
-    @test_throws DomainError cu(ψdi; word_size = 16)
-
     # type conversion of CUDA dense arrays
-    @test typeof(cu(ψdi; word_size = 64).data) == typeof(CuArray(ψdi).data) <: CuArray{Int64, 1}
-    @test typeof(cu(ψdi; word_size = 32).data) == typeof(CuArray{Int32}(ψdi).data) <: CuArray{Int32, 1}
-    @test typeof(cu(ψdf; word_size = 64).data) == typeof(CuArray(ψdf).data) <: CuArray{Float64, 1}
-    @test typeof(cu(ψdf; word_size = 32).data) == typeof(CuArray{Float32}(ψdf).data) <: CuArray{Float32, 1}
-    @test typeof(cu(ψdc; word_size = 64).data) == typeof(CuArray(ψdc).data) <: CuArray{ComplexF64, 1}
-    @test typeof(cu(ψdc; word_size = 32).data) == typeof(CuArray{ComplexF32}(ψdc).data) <: CuArray{ComplexF32, 1}
-    @test typeof(cu(Xdi; word_size = 64).data) == typeof(CuArray(Xdi).data) <: CuArray{Int64, 2}
-    @test typeof(cu(Xdi; word_size = 32).data) == typeof(CuArray{Int32}(Xdi).data) <: CuArray{Int32, 2}
-    @test typeof(cu(Xdf; word_size = 64).data) == typeof(CuArray(Xdf).data) <: CuArray{Float64, 2}
-    @test typeof(cu(Xdf; word_size = 32).data) == typeof(CuArray{Float32}(Xdf).data) <: CuArray{Float32, 2}
-    @test typeof(cu(Xdc; word_size = 64).data) == typeof(CuArray(Xdc).data) <: CuArray{ComplexF64, 2}
-    @test typeof(cu(Xdc; word_size = 32).data) == typeof(CuArray{ComplexF32}(Xdc).data) <: CuArray{ComplexF32, 2}
+    @test typeof(cu(ψdi).data) == typeof(CuArray(ψdi).data) <: CuArray{Int64, 1}
+    @test typeof(adapt(CuArray{Int32}, ψdi).data) == typeof(CuArray{Int32}(ψdi).data) <: CuArray{Int32, 1}
+    @test typeof(cu(ψdf).data) == typeof(CuArray(ψdf).data) <: CuArray{Float64, 1}
+    @test typeof(adapt(CuArray{Float32}, ψdf).data) == typeof(CuArray{Float32}(ψdf).data) <: CuArray{Float32, 1}
+    @test typeof(cu(ψdc).data) == typeof(CuArray(ψdc).data) <: CuArray{ComplexF64, 1}
+    @test typeof(adapt(CuArray{ComplexF32}, ψdc).data) == typeof(CuArray{ComplexF32}(ψdc).data) <: CuArray{ComplexF32, 1}
+    @test typeof(cu(Xdi).data) == typeof(CuArray(Xdi).data) <: CuArray{Int64, 2}
+    @test typeof(adapt(CuArray{Int32}, Xdi).data) == typeof(CuArray{Int32}(Xdi).data) <: CuArray{Int32, 2}
+    @test typeof(cu(Xdf).data) == typeof(CuArray(Xdf).data) <: CuArray{Float64, 2}
+    @test typeof(adapt(CuArray{Float32}, Xdf).data) == typeof(CuArray{Float32}(Xdf).data) <: CuArray{Float32, 2}
+    @test typeof(cu(Xdc).data) == typeof(CuArray(Xdc).data) <: CuArray{ComplexF64, 2}
+    @test typeof(adapt(CuArray{ComplexF32}, Xdc).data) == typeof(CuArray{ComplexF32}(Xdc).data) <: CuArray{ComplexF32, 2}
 
     # type conversion of CUDA sparse arrays
-    @test typeof(cu(ψsi; word_size = 64).data) == typeof(CuSparseVector(ψsi).data) == CuSparseVector{Int64, Int32}
-    @test typeof(cu(ψsi; word_size = 32).data) == typeof(CuSparseVector{Int32}(ψsi).data) == CuSparseVector{Int32, Int32}
-    @test typeof(cu(ψsf; word_size = 64).data) == typeof(CuSparseVector(ψsf).data) == CuSparseVector{Float64, Int32}
-    @test typeof(cu(ψsf; word_size = 32).data) ==
+    @test typeof(cu(ψsi).data) == typeof(CuSparseVector(ψsi).data) == CuSparseVector{Int64, Int32}
+    @test typeof(adapt(CuArray{Int32}, ψsi).data) == typeof(CuSparseVector{Int32}(ψsi).data) == CuSparseVector{Int32, Int32}
+    @test typeof(cu(ψsf).data) == typeof(CuSparseVector(ψsf).data) == CuSparseVector{Float64, Int32}
+    @test typeof(adapt(CuArray{Float32}, ψsf).data) ==
         typeof(CuSparseVector{Float32}(ψsf).data) ==
         CuSparseVector{Float32, Int32}
-    @test typeof(cu(ψsc; word_size = 64).data) == typeof(CuSparseVector(ψsc).data) == CuSparseVector{ComplexF64, Int32}
-    @test typeof(cu(ψsc; word_size = 32).data) ==
+    @test typeof(cu(ψsc).data) == typeof(CuSparseVector(ψsc).data) == CuSparseVector{ComplexF64, Int32}
+    @test typeof(adapt(CuArray{ComplexF32}, ψsc).data) ==
         typeof(CuSparseVector{ComplexF32}(ψsc).data) ==
         CuSparseVector{ComplexF32, Int32}
-    @test typeof(cu(Xsi; word_size = 64).data) == typeof(CuSparseMatrixCSC(Xsi).data) == CuSparseMatrixCSC{Int64, Int32}
-    @test typeof(cu(Xsi; word_size = 32).data) ==
+    @test typeof(cu(Xsi).data) == typeof(CuSparseMatrixCSC(Xsi).data) == CuSparseMatrixCSC{Int64, Int32}
+    @test typeof(adapt(CuArray{Int32}, Xsi).data) ==
         typeof(CuSparseMatrixCSC{Int32}(Xsi).data) ==
         CuSparseMatrixCSC{Int32, Int32}
-    @test typeof(cu(Xsf; word_size = 64).data) ==
+    @test typeof(cu(Xsf).data) ==
         typeof(CuSparseMatrixCSC(Xsf).data) ==
         CuSparseMatrixCSC{Float64, Int32}
-    @test typeof(cu(Xsf; word_size = 32).data) ==
+    @test typeof(adapt(CuArray{Float32}, Xsf).data) ==
         typeof(CuSparseMatrixCSC{Float32}(Xsf).data) ==
         CuSparseMatrixCSC{Float32, Int32}
-    @test typeof(cu(Xsc; word_size = 64).data) ==
+    @test typeof(cu(Xsc).data) ==
         typeof(CuSparseMatrixCSC(Xsc).data) ==
         CuSparseMatrixCSC{ComplexF64, Int32}
-    @test typeof(cu(Xsc; word_size = 32).data) ==
+    @test typeof(adapt(CuArray{ComplexF32}, Xsc).data) ==
         typeof(CuSparseMatrixCSC{ComplexF32}(Xsc).data) ==
         CuSparseMatrixCSC{ComplexF32, Int32}
     @test typeof(CuSparseMatrixCSR(Xsi).data) == CuSparseMatrixCSR{Int64, Int32}
@@ -72,17 +71,10 @@ using CUDA.cuSPARSE
     @test typeof(CuSparseMatrixCSR{ComplexF32}(Xsc).data) == CuSparseMatrixCSR{ComplexF32, Int32}
 
     # Sparse To Dense
-    # @test to_dense(cu(ψsi; word_size = 64)).data isa CuVector{Int64} # TODO: Fix this in CUDA.jl
-    @test to_dense(cu(ψsf; word_size = 64)).data isa CuVector{Float64}
-    @test to_dense(cu(ψsc; word_size = 64)).data isa CuVector{ComplexF64}
-    # @test to_dense(cu(Xsi; word_size = 64)).data isa CuMatrix{Int64} # TODO: Fix this in CUDA.jl
-    @test to_dense(cu(Xsf; word_size = 64)).data isa CuMatrix{Float64}
-    @test to_dense(cu(Xsc; word_size = 64)).data isa CuMatrix{ComplexF64}
-
-    # @test to_dense(Int32, cu(ψsf; word_size = 64)).data isa CuVector{Int32} # TODO: Fix this in CUDA.jl
-    # @test to_dense(Float32, cu(ψsf; word_size = 64)).data isa CuVector{Float32} # TODO: Fix this in CUDA.jl
-    # @test to_dense(ComplexF32, cu(ψsf; word_size = 64)).data isa CuVector{ComplexF32} # TODO: Fix this in CUDA.jl
-    # @test to_dense(Int64, cu(Xsf; word_size = 32)).data isa CuMatrix{Int64} # TODO: Fix this in CUDA.jl
-    # @test to_dense(Float64, cu(Xsf; word_size = 32)).data isa CuMatrix{Float64} # TODO: Fix this in CUDA.jl
-    # @test to_dense(ComplexF64, cu(Xsf; word_size = 32)).data isa CuMatrix{ComplexF64} # TODO: Fix this in CUDA.jl
+    # @test to_dense(cu(ψsi)).data isa CuVector{Int64} # TODO: Fix this in CUDA.jl
+    @test to_dense(cu(ψsf)).data isa CuVector{Float64}
+    @test to_dense(cu(ψsc)).data isa CuVector{ComplexF64}
+    @test to_dense(cu(Xsi)).data isa CuMatrix{Int64}
+    @test to_dense(cu(Xsf)).data isa CuMatrix{Float64}
+    @test to_dense(cu(Xsc)).data isa CuMatrix{ComplexF64}
 end
