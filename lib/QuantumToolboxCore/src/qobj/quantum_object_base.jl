@@ -135,6 +135,8 @@ Base.isapprox(A::AbstractQuantumObject, B::AbstractQuantumObject; kwargs...) =
 Base.:(==)(A::AbstractQuantumObject, B::AbstractQuantumObject) =
     (A.type == B.type) && (A.dimensions == B.dimensions) && (A.data == B.data)
 
+Adapt.adapt_structure(to, A::AbstractQuantumObject) = get_typename_wrapper(A)(adapt(to, A.data), A.type, A.dimensions)
+
 function check_dimensions(Qobj_tuple::NTuple{N, AbstractQuantumObject}) where {N}
     dimensions_list = map(A -> A.dimensions, Qobj_tuple)
     allequal(dimensions_list) ||

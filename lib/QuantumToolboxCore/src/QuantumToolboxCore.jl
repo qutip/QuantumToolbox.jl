@@ -6,6 +6,7 @@ using LinearAlgebra
 import LinearAlgebra: checksquare
 
 # other dependencies (in alphabetical order)
+import Adapt: Adapt, adapt
 import Base: AbstractVecOrTuple
 import FillArrays: Eye
 import Random: AbstractRNG, default_rng

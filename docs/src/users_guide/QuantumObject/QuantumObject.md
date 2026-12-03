@@ -233,7 +233,7 @@ to_sparse(x_d)
 ```
 
 !!! note "Convert to GPU arrays"
-    See [CUDA extension](@ref doc:CUDA) for more details.
+    Quantum objects can be converted to GPU arrays with `cu(A)`, or with `adapt(CuArray, A)` from [`Adapt.jl`](https://github.com/JuliaGPU/Adapt.jl). See [CUDA extension](@ref doc:CUDA) for more details.
 
 `QuantumToolbox` will do conversion when needed to keep everything working in any format. However these conversions could slow down computation and it is recommended to keep to one format family where possible.
 

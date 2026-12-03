@@ -4,6 +4,7 @@ authors = ["Alberto Mercurio", "Yi-Te Huang"]
 version = "0.4.0"
 
 [deps]
+Adapt = "79e6a3ab-5dfb-504d-930d-738a2a938a0e"
 FillArrays = "1a297f60-69ca-5386-bcde-b61e274b549b"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
@@ -19,11 +20,12 @@ KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
 QuantumInterface = "5717a53b-5d69-4fa3-b976-0bf2f97ca1e5"
 
 [extensions]
-QuantumToolboxCoreCUDAExt = ["CUDACore", "cuSPARSE"]
+QuantumToolboxCoreCUDAExt = ["CUDACore", "cuSPARSE", "GPUArrays"]
 QuantumToolboxCoreGPUArraysExt = ["GPUArrays", "KernelAbstractions"]
 QuantumToolboxCoreQuantumInterfaceExt = "QuantumInterface"
 
 [compat]
+Adapt = "4"
 CUDACore = "6"
 cuSPARSE = "6"
 FillArrays = "1"
@@ -32,7 +34,7 @@ KernelAbstractions = "0.9, 0.10"
 LinearAlgebra = "1"
 QuantumInterface = "0.3.8, 0.4"
 Random = "1"
-SciMLOperators = "1.12"
+SciMLOperators = "1.20"
 SparseArrays = "1"
 StaticArrays = "1.9"
 julia = "1.10"
