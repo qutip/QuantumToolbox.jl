@@ -28,6 +28,10 @@ function LinearAlgebra.mul!(y::AbstractVector, A::EigsolveInverseMap, x::Abstrac
     return copyto!(y, solve!(A.linsolve).u)
 end
 
+# UMFPACK pivots dynamically, so it stays accurate when sigma is close to an eigenvalue
+_shift_invert_solver(solver, A) = solver
+_shift_invert_solver(::Nothing, ::SparseMatrixCSC{<:Union{Float64, ComplexF64}, <:Union{Int32, Int64}}) = UMFPACKFactorization()
+
 function _update_schur_eigs!(Hₘ, Uₘ, Uₘᵥ, f, k, β, sorted_vals, sortby, rev)
     copyto!(Uₘ, Hₘ)
     F = schur!(Uₘ)
@@ -207,7 +211,7 @@ Solve for the eigenvalues and eigenvectors of a matrix `A` using the Arnoldi met
 - `krylovdim::Int`: the dimension of the Krylov subspace. Default is `max(20, 2*k+1)`.
 - `tol::Real`: the tolerance for the Arnoldi method. Default is `1e-8`.
 - `maxiter::Int`: the maximum number of iterations for the Arnoldi method. Default is `200`.
-- `solver::Union{Nothing, SciMLLinearSolveAlgorithm}`: the linear solver algorithm. Default is `nothing`.
+- `solver::Union{Nothing, SciMLLinearSolveAlgorithm}`: the linear solver algorithm. Default is `nothing`, which uses `UMFPACKFactorization` for sparse `Float64` and `ComplexF64` matrices, and the default algorithm of `LinearSolve.jl` otherwise.
 - `sortby::Function`: the function to sort eigenvalues. Default is `abs2`.
 - `rev::Bool`: whether to sort in descending order. Default is `true`.
 - `kwargs`: Additional keyword arguments passed to the solver.
@@ -282,24 +286,14 @@ function eigsolve(
         vals = res.values
     else
         Aₛ = A - sigma * I
-
-        kwargs2 = (; kwargs...)
-
-        !haskey(kwargs2, :abstol) && (kwargs2 = merge(kwargs2, (abstol = tol * 1.0e-6,)))
-        !haskey(kwargs2, :reltol) && (kwargs2 = merge(kwargs2, (reltol = tol * 1.0e-6,)))
-        !haskey(kwargs2, :assumptions) && (kwargs2 = merge(kwargs2, (assumptions = OperatorAssumptions(true),)))
-
-        prob = LinearProblem{true}(Aₛ, v0)
-
-        linsolve = if isnothing(solver)
-            if typeof(A) <: SparseMatrixCSC && isprimitivetype(T)
-                init(prob, UMFPACKFactorization(); kwargs2...)
-            else
-                init(prob; kwargs2...)
-            end
-        else
-            init(prob, solver; kwargs2...)
-        end
+        linsolve = init(
+            LinearProblem{true}(Aₛ, v0),
+            _shift_invert_solver(solver, Aₛ);
+            abstol = tol * 1.0e-6,
+            reltol = tol * 1.0e-6,
+            assumptions = OperatorAssumptions(true),
+            kwargs...,
+        )
 
         Amap = EigsolveInverseMap(T, size(A), linsolve)
 
