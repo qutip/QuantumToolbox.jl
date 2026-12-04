@@ -1,6 +1,7 @@
 using Test
 using QuantumToolbox
 using CUDA
+using Adapt
 import SparseArrays: SparseMatrixCSC
 
 @testset "CUDA (example in README)" verbose = true begin
@@ -35,8 +36,8 @@ import SparseArrays: SparseMatrixCSC
     sol_gpu64_mat = mesolve(H_gpu64, ψ0_gpu64, tlist, c_ops_gpu64, e_ops = [a_gpu64' * a_gpu64], progress_bar = Val(false), matrix_form = Val(true))
 
     ## calculate by GPU (with 32-bit)
-    a_gpu32 = cu(destroy(N), word_size = 32)
-    ψ0_gpu32 = cu(fock(N, 3), word_size = 32)
+    a_gpu32 = adapt(CuArray{ComplexF32}, destroy(N))
+    ψ0_gpu32 = adapt(CuArray{ComplexF32}, fock(N, 3))
     H_gpu32 = ω32 * a_gpu32' * a_gpu32
     c_ops_gpu32 = [sqrt(γ32) * a_gpu32]
     sol_gpu32 = mesolve(H_gpu32, ψ0_gpu32, tlist, c_ops_gpu32, e_ops = [a_gpu32' * a_gpu32], progress_bar = Val(false))
