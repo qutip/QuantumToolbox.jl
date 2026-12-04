@@ -1,3 +1,7 @@
+# Pull requests from forks are built from a `ci/pr-<N>` branch once a maintainer has approved
+# their commit (see .github/workflows/BuildkiteRelay.yml); those builds count as pull
+# requests below.
+#
 # see: https://github.com/staticfloat/forerunner-buildkite-plugin
 steps:
   - label: ":runner: Dynamically launch pipelines"
@@ -9,7 +13,7 @@ steps:
         build.message !~ /\[ci skip\]/ &&
         build.message !~ /\[no ci\]/   &&
         !build.pull_request.draft      &&
-        (build.branch =~ /main/ || build.pull_request.base_branch =~ /main/)
+        (build.branch =~ /main/ || (build.pull_request.base_branch =~ /main/ || build.branch =~ /^ci\/pr-/))
     agents:
       queue: "cuda"
     plugins:
