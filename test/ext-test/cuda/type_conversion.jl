@@ -70,6 +70,11 @@ using Adapt
     @test typeof(CuSparseMatrixCSR(Xsc).data) == CuSparseMatrixCSR{ComplexF64, Int32}
     @test typeof(CuSparseMatrixCSR{ComplexF32}(Xsc).data) == CuSparseMatrixCSR{ComplexF32, Int32}
 
+    # deprecated keyword argument `word_size`
+    @test_throws DomainError cu(ψdi; word_size = 16)
+    @test (@test_deprecated cu(Xdi; word_size = 32)).data isa CuArray{Int32, 2}
+    @test (@test_deprecated cu(Xsc; word_size = Val(32))).data isa CuSparseMatrixCSC{ComplexF32, Int32}
+
     # Sparse To Dense
     # @test to_dense(cu(ψsi)).data isa CuVector{Int64} # TODO: Fix this in CUDA.jl
     @test to_dense(cu(ψsf)).data isa CuVector{Float64}
