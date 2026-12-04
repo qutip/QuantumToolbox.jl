@@ -28,10 +28,6 @@ function LinearAlgebra.mul!(y::AbstractVector, A::EigsolveInverseMap, x::Abstrac
     return copyto!(y, solve!(A.linsolve).u)
 end
 
-# UMFPACK pivots dynamically, so it stays accurate when sigma is close to an eigenvalue
-_shift_invert_solver(solver, A) = solver
-_shift_invert_solver(::Nothing, ::SparseMatrixCSC{<:Union{Float64, ComplexF64}, <:Union{Int32, Int64}}) = UMFPACKFactorization()
-
 function _update_schur_eigs!(Hₘ, Uₘ, Uₘᵥ, f, k, β, sorted_vals, sortby, rev)
     copyto!(Uₘ, Hₘ)
     F = schur!(Uₘ)
@@ -288,7 +284,7 @@ function eigsolve(
         Aₛ = A - sigma * I
         linsolve = init(
             LinearProblem{true}(Aₛ, v0),
-            _shift_invert_solver(solver, Aₛ);
+            isnothing(solver) && Aₛ isa SparseMatrixCSC{<:Union{Float64, ComplexF64}} ? UMFPACKFactorization() : solver;
             abstol = tol * 1.0e-6,
             reltol = tol * 1.0e-6,
             assumptions = OperatorAssumptions(true),
