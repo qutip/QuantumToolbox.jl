@@ -5,23 +5,16 @@ import QuantumToolboxCore: getVal, makeVal
 
 import Adapt: Adapt, adapt
 import CUDACore: CUDACore, CuArray, CuArrayKernelAdaptor
-import cuSPARSE: cuSPARSE, CuSparseVector, CuSparseMatrixCSC, CuSparseMatrixCSR
-import GPUArrays: AbstractGPUSparseArray
+import cuSPARSE: cuSPARSE, CuSparseVector, CuSparseMatrixCSC, CuSparseMatrixCSR, CuSparseVecOrMat
 import SparseArrays: sparse
 
-#=
-The conversion of quantum objects to GPU arrays is handled by `Adapt.jl` in QuantumToolboxCore, e.g., `adapt(CuArray, A)` (`adapt` is not exported, users need `using Adapt`).
-
-`cu(A)` is also based on `Adapt.jl`, but CUDA adapts with `CuArrayKernelAdaptor`, which converts `Float64` to `Float32`.
-For quantum objects, we keep the element type instead, so that `cu` only moves the data to the GPU. The precision should be
-chosen when creating the quantum objects (e.g., with `QuantumToolbox.settings.default_eltype`). This also prevents mixing
-precisions in a `QuantumObjectEvolution`, as its time-dependent coefficients are scalars, which are never converted.
-=#
+# `cu(A)` uses `CuArrayKernelAdaptor`, which converts `Float64` to `Float32`.
+# For quantum objects, we keep the element type, so `cu` only moves the data to the GPU.
 struct CuArrayEltypePreservingAdaptor{M} end
 
 Adapt.adapt_storage(::CuArrayEltypePreservingAdaptor{M}, xs::AbstractArray{T, N}) where {T, N, M} =
     adapt(CuArray{T, N, M}, xs)
-Adapt.adapt_storage(::CuArrayEltypePreservingAdaptor, xs::AbstractGPUSparseArray) = xs # already on the GPU
+Adapt.adapt_storage(::CuArrayEltypePreservingAdaptor, xs::CuSparseVecOrMat) = xs # already on the GPU
 
 Adapt.adapt_structure(::CuArrayKernelAdaptor{M}, A::AbstractQuantumObject) where {M} =
     adapt(CuArrayEltypePreservingAdaptor{M}(), A)
@@ -45,7 +38,7 @@ QuantumToolboxCore._sparse_similar(::CuSparseMatrixCSR, args...) = sparse(args..
 
 ## deprecated
 
-# This method only exists to support the deprecated keyword argument `word_size`, otherwise we call the generic `CUDACore.cu`
+# Only needed for the deprecated keyword argument `word_size`
 function CUDACore.cu(A::QuantumObject; word_size::Union{Nothing, Int, Val} = nothing, kwargs...)
     isnothing(word_size) && return invoke(CUDACore.cu, Tuple{Any}, A; kwargs...)
 
