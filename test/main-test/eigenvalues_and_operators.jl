@@ -116,6 +116,11 @@ using QuantumToolbox
     @test fidelity(ρss_dense, ρss_qobj) ≈ 1
     @test fidelity(ρss_dense, ρss_al) ≈ 1
 
+    # shift-invert with sigma close to an eigenvalue (the steady state of a damped cavity)
+    a_cav = destroy(32)
+    L_cav = liouvillian(a_cav' * a_cav, [a_cav])
+    @test abs(eigsolve(L_cav, sigma = 1.0e-12).values[1]) < 1.0e-10
+
     @testset "Type Inference (eigen)" begin
         UnionType = Union{
             EigsolveResult{
@@ -135,6 +140,7 @@ using QuantumToolbox
         @inferred UnionType eigenstates(H, sparse = Val(false))
         @inferred eigenstates(H, sparse = Val(true))
         @inferred eigenstates(L, sparse = Val(true))
+        @inferred eigsolve(L, sigma = 0.01, eigvals = 10, krylovdim = 50)
         @inferred eigsolve_al(L, 1 \ (10 * κ), eigvals = 10, liouvillian_eigs = Val(true))
     end
 end
