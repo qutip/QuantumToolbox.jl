@@ -12,7 +12,7 @@ import SciMLBase: EnsembleDistributed, EnsembleSplitThreads, EnsembleSerial
     #   - correct output of the distributed solvers
     #
     # Note that we cannot use `@inferred` here: `solve` from SciMLBase relies on `pmap` for these ensemble algorithms,
-    # and its return type is not inferrable (`Any`), even though the actual output is concrete.
+    # and its return type is not inferable (`Any`), even though the actual output is concrete.
     N = 10
     a = destroy(N)
 
