@@ -1,110 +1,59 @@
 module QuantumToolboxCoreCUDAExt
 
-import LinearAlgebra
-
-# QuantumToolboxCore
 using QuantumToolboxCore
-import QuantumToolboxCore: makeVal, getVal, _sparse_similar, _convert_eltype_wordsize
+import QuantumToolboxCore: getVal, makeVal
 
-# CUDA libraries
-import CUDACore: CUDACore, cu, CuArray, allowscalar
-import CUDACore.Adapt: adapt
-import cuSPARSE: cuSPARSE, CuSparseVector, CuSparseMatrixCSC, CuSparseMatrixCSR
+import Adapt: Adapt, adapt
+import CUDACore: CUDACore, CuArray, CuArrayKernelAdaptor
+import cuSPARSE: cuSPARSE, CuSparseVector, CuSparseMatrixCSC, CuSparseMatrixCSR, CuSparseVecOrMat
+import SparseArrays: sparse
 
-# other imports
-import SparseArrays: SparseVector, SparseMatrixCSC, sparse
+# `cu(A)` uses `CuArrayKernelAdaptor`, which converts `Float64` to `Float32`.
+# For quantum objects, we keep the element type, so `cu` only moves the data to the GPU.
+struct CuArrayEltypePreservingAdaptor{M} end
 
-LinearAlgebra.dot(x::CuSparseVector{T}, y::CuArray{T, 2}) where {T} = dot(x, reshape(y, :))
+Adapt.adapt_storage(::CuArrayEltypePreservingAdaptor{M}, xs::AbstractArray{T, N}) where {T, N, M} =
+    adapt(CuArray{T, N, M}, xs)
+Adapt.adapt_storage(::CuArrayEltypePreservingAdaptor, xs::CuSparseVecOrMat) = xs # already on the GPU
 
-@doc raw"""
-    CUDACore.CuArray(A::QuantumObject)
+Adapt.adapt_structure(::CuArrayKernelAdaptor{M}, A::AbstractQuantumObject) where {M} =
+    adapt(CuArrayEltypePreservingAdaptor{M}(), A)
 
-If `A.data` is a dense array, return a new [`QuantumObject`](@ref) where `A.data` is in the type of `CUDACore.CuArray` for gpu calculations.
-"""
-CUDACore.CuArray(A::QuantumObject) = QuantumObject(CuArray(A.data), A.type, A.dimensions)
+# Conversion to a specific (dense or sparse) GPU array type, similar to `SparseMatrixCSC(A)` for CPU arrays
+for AType in (:CuArray, :CuSparseVector, :CuSparseMatrixCSC, :CuSparseMatrixCSR)
+    docstring = """
+        $AType(A::QuantumObject)
+        $AType{T}(A::QuantumObject)
 
-@doc raw"""
-    CUDACore.CuArray{T}(A::QuantumObject)
+    Return a new [`QuantumObject`](@ref) where `A.data` is converted to `$AType` (with element type `T`, if specified).
+    """
+    @eval begin
+        @doc $docstring $AType(A::QuantumObject) = QuantumObject($AType(A.data), A.type, A.dimensions)
+        $AType{T}(A::QuantumObject) where {T} = QuantumObject($AType{T}(A.data), A.type, A.dimensions)
+    end
+end
 
-If `A.data` is a dense array, return a new [`QuantumObject`](@ref) where `A.data` is in the type of `CUDACore.CuArray` with element type `T` for gpu calculations.
-"""
-CUDACore.CuArray{T}(A::QuantumObject) where {T} = QuantumObject(CuArray{T}(A.data), A.type, A.dimensions)
+QuantumToolboxCore._sparse_similar(::CuSparseMatrixCSC, args...) = sparse(args..., fmt = :csc)
+QuantumToolboxCore._sparse_similar(::CuSparseMatrixCSR, args...) = sparse(args..., fmt = :csr)
 
-@doc raw"""
-    cuSPARSE.CuSparseVector(A::QuantumObject)
+## deprecated
 
-If `A.data` is a sparse vector, return a new [`QuantumObject`](@ref) where `A.data` is in the type of `cuSPARSE.CuSparseVector` for gpu calculations.
-"""
-cuSPARSE.CuSparseVector(A::QuantumObject) = QuantumObject(CuSparseVector(A.data), A.type, A.dimensions)
+# Only needed for the deprecated keyword argument `word_size`
+function CUDACore.cu(A::QuantumObject; word_size::Union{Nothing, Int, Val} = nothing, kwargs...)
+    isnothing(word_size) && return invoke(CUDACore.cu, Tuple{Any}, A; kwargs...)
 
-@doc raw"""
-    cuSPARSE.CuSparseVector{T}(A::QuantumObject)
-
-If `A.data` is a sparse vector, return a new [`QuantumObject`](@ref) where `A.data` is in the type of `cuSPARSE.CuSparseVector` with element type `T` for gpu calculations.
-"""
-cuSPARSE.CuSparseVector{T}(A::QuantumObject) where {T} = QuantumObject(CuSparseVector{T}(A.data), A.type, A.dimensions)
-
-@doc raw"""
-    cuSPARSE.CuSparseMatrixCSC(A::QuantumObject)
-
-If `A.data` is in the type of `SparseMatrixCSC`, return a new [`QuantumObject`](@ref) where `A.data` is in the type of `cuSPARSE.CuSparseMatrixCSC` for gpu calculations.
-"""
-cuSPARSE.CuSparseMatrixCSC(A::QuantumObject) = QuantumObject(CuSparseMatrixCSC(A.data), A.type, A.dimensions)
-
-@doc raw"""
-    cuSPARSE.CuSparseMatrixCSC{T}(A::QuantumObject)
-
-If `A.data` is in the type of `SparseMatrixCSC`, return a new [`QuantumObject`](@ref) where `A.data` is in the type of `cuSPARSE.CuSparseMatrixCSC` with element type `T` for gpu calculations.
-"""
-cuSPARSE.CuSparseMatrixCSC{T}(A::QuantumObject) where {T} = QuantumObject(CuSparseMatrixCSC{T}(A.data), A.type, A.dimensions)
-
-@doc raw"""
-    cuSPARSE.CuSparseMatrixCSR(A::QuantumObject)
-
-If `A.data` is in the type of `SparseMatrixCSC`, return a new [`QuantumObject`](@ref) where `A.data` is in the type of `cuSPARSE.CuSparseMatrixCSR` for gpu calculations.
-"""
-cuSPARSE.CuSparseMatrixCSR(A::QuantumObject) = QuantumObject(CuSparseMatrixCSR(A.data), A.type, A.dimensions)
-
-@doc raw"""
-    cuSPARSE.CuSparseMatrixCSR{T}(A::QuantumObject)
-
-If `A.data` is in the type of `SparseMatrixCSC`, return a new [`QuantumObject`](@ref) where `A.data` is in the type of `cuSPARSE.CuSparseMatrixCSR` with element type `T` for gpu calculations.
-"""
-cuSPARSE.CuSparseMatrixCSR{T}(A::QuantumObject) where {T} = QuantumObject(CuSparseMatrixCSR{T}(A.data), A.type, A.dimensions)
-
-@doc raw"""
-    CUDACore.cu(A::QuantumObject; word_size::Int=64)
-
-Return a new [`QuantumObject`](@ref) where `A.data` is in the type of `CUDA` (dense or sparse) arrays for gpu calculations.
-
-# Arguments
-- `A::QuantumObject`: The [`QuantumObject`](@ref)
-- `word_size::Int`: The word size of the element type of `A`, can be either `32` or `64`. Default to `64`.
-"""
-function CUDACore.cu(A::QuantumObject; word_size::Union{Val, Int} = Val(64))
+    Base.depwarn(
+        "The keyword argument `word_size` of `cu` is deprecated and will be removed in next major release. Now, `cu(A)` keeps the element type of `A`. To convert to another element type `T`, use `adapt(CuArray{T}, A)` from Adapt.jl instead, e.g., `using Adapt; adapt(CuArray{ComplexF32}, A)`.",
+        :cu,
+        force = true,
+    )
     _word_size = getVal(makeVal(word_size))
-
     ((_word_size == 64) || (_word_size == 32)) || throw(DomainError(_word_size, "The word size should be 32 or 64."))
 
-    return cu(A, makeVal(word_size))
+    R = (real(eltype(A)) <: Integer) ? (_word_size == 64 ? Int64 : Int32) : (_word_size == 64 ? Float64 : Float32)
+    T = (eltype(A) <: Complex) ? Complex{R} : R
+    return adapt(CuArray{T}, A)
 end
-CUDACore.cu(A::QuantumObject, word_size::Union{Val{32}, Val{64}}) =
-    QuantumObject(adapt(CuArray{_convert_eltype_wordsize(eltype(A), word_size)}, A.data), A.type, A.dimensions)
-function CUDACore.cu(
-        A::QuantumObject{ObjType, DimsType, <:SparseVector},
-        word_size::Union{Val{32}, Val{64}},
-    ) where {ObjType <: QuantumObjectType, DimsType <: Dimensions}
-    return CuSparseVector{_convert_eltype_wordsize(eltype(A), word_size)}(A)
-end
-function CUDACore.cu(
-        A::QuantumObject{ObjType, DimsType, <:SparseMatrixCSC},
-        word_size::Union{Val{32}, Val{64}},
-    ) where {ObjType <: QuantumObjectType, DimsType <: Dimensions}
-    return CuSparseMatrixCSC{_convert_eltype_wordsize(eltype(A), word_size)}(A)
-end
-
-QuantumToolboxCore._sparse_similar(A::CuSparseMatrixCSC, args...) = sparse(args..., fmt = :csc)
-QuantumToolboxCore._sparse_similar(A::CuSparseMatrixCSR, args...) = sparse(args..., fmt = :csr)
 
 function __init__()
     # register to QuantumToolboxCore.EXT_PKGS
