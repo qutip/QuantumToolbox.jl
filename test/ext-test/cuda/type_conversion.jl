@@ -82,4 +82,11 @@ using Adapt
     # @test to_dense(cu(Xsi)).data isa CuMatrix{Int64} # TODO: Fix this in CUDA.jl
     @test to_dense(cu(Xsf)).data isa CuMatrix{Float64}
     @test to_dense(cu(Xsc)).data isa CuMatrix{ComplexF64}
+
+    # type conversion of QobjEvo
+    H = QobjEvo(sigmax(), (p, t) -> sin(t))
+    H_gpu = cu(H)
+    @test H_gpu isa QuantumObjectEvolution
+    @test H_gpu(0.1).data isa CuSparseMatrixCSC{ComplexF64, Int32}
+    @test Array(H_gpu(0.1).data) ≈ sin(0.1) * Array(sigmax().data)
 end

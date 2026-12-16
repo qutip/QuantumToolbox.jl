@@ -29,3 +29,15 @@ steps:
             - "Project.toml"
             - "codecov.yml"
           target: ".buildkite/CUDA_Ext.yml"
+      - staticfloat/forerunner: # Metal.jl tests
+          watch:
+            - ".buildkite/pipeline.yml"
+            - ".buildkite/Metal_Ext.yml"
+            - "src/**"
+            - "lib/QuantumToolboxCore/**"
+            - "test/runtests.jl"
+            - "test/utils/**"
+            - "test/ext-test/metal/**"
+            - "Project.toml"
+            - "codecov.yml"
+          target: ".buildkite/Metal_Ext.yml"

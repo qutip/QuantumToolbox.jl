@@ -1,6 +1,25 @@
-# [Extension for CUDA.jl](@id doc:CUDA)
+# [Extension for JuliaGPU ecosystem](@id doc:GPU)
 
 ## Introduction
+
+`QuantumToolbox.jl` supports GPU computation by converting the `data` of quantum objects from standard CPU arrays (dense or sparse) to GPU arrays. This conversion is based on [`Adapt.jl`](https://github.com/JuliaGPU/Adapt.jl), which is the standard way to move data between the CPU and the GPU in the Julia ecosystem, and it works the same way regardless of which GPU backend you load. The function `adapt` is not exported by `QuantumToolbox`, so `Adapt.jl` must be installed and imported to use it:
+
+```julia
+using Adapt
+```
+
+Since `Adapt.jl` works recursively, `adapt` (and a backend's own convenience function, e.g. `cu` or `mtl`) can also be applied to a `Tuple` or `NamedTuple` containing quantum objects, e.g., `cu((H, ψ0))`. A `Vector` of quantum objects can be converted with broadcasting instead, e.g., `cu.(c_ops)`.
+
+The extensions below are triggered automatically once the corresponding GPU package is loaded alongside `QuantumToolbox`, and no extra setup is needed on the `QuantumToolbox` side. Currently supported backends are:
+
+| Backend | GPU sparse array | `64`-bit precision |
+|:------- |:------------- |:--------- |
+| [CUDA.jl](https://github.com/juliagpu/cuda.jl) | ✔️ (`cuSPARSE`) | ✔️ |
+| [Metal.jl](https://github.com/JuliaGPU/Metal.jl) | ✖️ | ✖️ |
+
+Any other GPU array type that implements `Adapt.jl` correctly should work for dense arrays as well, even without a dedicated `QuantumToolbox` extension.
+
+## CUDA.jl
 
 This is an extension to support GPU computation with [`CUDA.jl`](https://github.com/JuliaGPU/CUDA.jl), by converting the `data` of the quantum objects from standard dense and sparse CPU arrays to GPU arrays.
 
@@ -17,12 +36,6 @@ User can also trigger the extension by importing the entire `CUDA` package, sinc
 using QuantumToolbox
 using CUDA, CUDA.cuSPARSE
 CUDA.allowscalar(false) # Avoid unexpected scalar indexing
-```
-
-The conversion of quantum objects is based on [`Adapt.jl`](https://github.com/JuliaGPU/Adapt.jl), which is the standard way to move data between the CPU and the GPU in the Julia ecosystem. The function `adapt` is not exported by `QuantumToolbox`, so `Adapt.jl` must be installed and imported to use it:
-
-```julia
-using Adapt
 ```
 
 The available functions are listed as follows (where input `A` is a [`QuantumObject`](@ref) or a [`QuantumObjectEvolution`](@ref)):
@@ -42,11 +55,9 @@ Furthermore, the following constructors can be used to convert [`QuantumObject`]
 !!! note "`cu` keeps the element type of quantum objects"
     For standard arrays, `CUDA.cu` converts `Float64` to `Float32` (and `ComplexF64` to `ComplexF32`). For quantum objects, `cu` keeps the element type instead, so that it only moves the data to the GPU. See [Choosing the precision](@ref doc-CUDA:Choosing-the-precision) to run the calculations with `32`-bit precision.
 
-Since `Adapt.jl` works recursively, `adapt` and `cu` can also be applied to a `Tuple` or `NamedTuple` containing quantum objects, e.g., `cu((H, ψ0))`. A `Vector` of quantum objects can be converted with broadcasting instead, e.g., `cu.(c_ops)`.
-
 Here are some examples:
 
-## Converting dense arrays
+### Converting dense arrays
 
 ```julia
 V = fock(2, 0) # CPU dense vector
@@ -114,7 +125,7 @@ Quantum Object:   type=Operator()   dims=([2], [2])   size=(2, 2)   ishermitian=
  3  4
 ```
 
-## Converting sparse arrays
+### Converting sparse arrays
 
 ```julia
 V = fock(2, 0; sparse=true) # CPU sparse vector
@@ -191,7 +202,7 @@ Quantum Object:   type=Operator()   dims=([2], [2])   size=(2, 2)   ishermitian=
  1.0+0.0im      ⋅    
 ```
 
-## Converting time-dependent quantum objects
+### Converting time-dependent quantum objects
 
 The operators inside a [`QuantumObjectEvolution`](@ref) are converted in the same way, while the time-dependent coefficients are kept:
 
@@ -216,7 +227,7 @@ Quantum Object:   type=Operator()   dims=([2], [2])   size=(2, 2)   ishermitian=
  0.09983341664682815 + 0.0im                       ⋅     
 ```
 
-## [Choosing the precision](@id doc-CUDA:Choosing-the-precision)
+### [Choosing the precision](@id doc-CUDA:Choosing-the-precision)
 
 Many GPUs are much faster with `32`-bit than with `64`-bit floating point numbers. The simplest way to run the calculations with `32`-bit precision is to create the quantum objects directly with element type `ComplexF32`, by changing `default_eltype` in [`QuantumToolbox.settings`](@ref doc:QuantumToolbox-Settings) at the beginning of the script, and then move them to the GPU with `cu`:
 
@@ -248,3 +259,24 @@ Alternatively, a [`QuantumObject`](@ref) can also be converted to `32`-bit preci
 
 !!! warning "Element type of `QuantumObjectEvolution`"
     `adapt(CuArray{ComplexF32}, H)` only converts the arrays of a [`QuantumObjectEvolution`](@ref), but not the time-dependent coefficients, which would lead to mixed precisions. For time-dependent quantum objects, please create them with the desired element type in the first place, as shown above.
+
+## Metal.jl
+
+This extension supports GPU computation on Apple Silicon with [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl). It is triggered automatically once `Metal` is loaded alongside `QuantumToolbox`:
+
+```julia
+using QuantumToolbox
+using Metal
+```
+
+Just like with CUDA, quantum objects can be moved to the GPU with `mtl(A)`, or with `adapt(MtlArray, A)` / `adapt(MtlArray{T}, A)`:
+
+```julia
+a = mtl(destroy(ComplexF32, 20))
+ψ0 = mtl(fock(ComplexF32, 20, 0))
+```
+
+Alternatively, the constructors `MtlArray(A)` and `MtlArray{T}(A)` can be used directly on a [`QuantumObject`](@ref), similar to `CuArray(A)` for CUDA. Unlike `mtl`/`adapt`, these constructors keep the requested element type as-is (so `MtlArray(A)` on a `Float64`/`ComplexF64` object fails rather than downcasting it).
+
+!!! warning "Metal has no sparse GPU array type and only supports `32`-bit precision"
+    There is currently no sparse GPU array type for `Metal.jl`. Converting a sparse `QuantumObject` with `mtl`/`adapt` returns a dense `MtlArray`, which uses more memory. Furthermore, Apple GPUs have no hardware support for `64`-bit precision. It therefore downcasts `Float64`/`ComplexF64` data to `Float32`/`ComplexF32` automatically. Explicitly requesting `adapt(MtlArray{Float64}, A)` (or `{ComplexF64}`) fails instead of silently converting. It is recommended to create the quantum objects directly with `ComplexF32`, as described in [Choosing the precision](@ref doc-CUDA:Choosing-the-precision) for CUDA.

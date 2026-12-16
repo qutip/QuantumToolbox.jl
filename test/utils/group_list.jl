@@ -12,6 +12,7 @@ const EXTENSION_PATH = Dict(
     "AutoDiff" => joinpath(testdir, "ext-test", "cpu", "autodiff"),
     "Makie" => joinpath(testdir, "ext-test", "cpu", "makie"),
     "CUDA" => joinpath(testdir, "ext-test", "cuda"),
+    "Metal" => joinpath(testdir, "ext-test", "metal"),
     "Arbitrary-Precision" => joinpath(testdir, "ext-test", "cpu", "arbitrary_precision"),
 )
 const EXTENSION_LIST = collect(keys(EXTENSION_PATH))
