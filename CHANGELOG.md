@@ -16,8 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Remove type piracy of `LinearAlgebra.dot` in the CUDA extension.
 - Introduce extensions for other GPU backends ([#818]):
   - [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl)
-  - [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl)
   - [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl)
+  - [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl)
 
 ## [v0.52.0]
 Release date: 2026-11-13

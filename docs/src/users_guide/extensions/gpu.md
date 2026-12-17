@@ -13,9 +13,9 @@ Since `Adapt.jl` works recursively, `adapt` (and a backend's own convenience fun
 The extensions below are triggered automatically once the corresponding GPU package is loaded alongside `QuantumToolbox`, and no extra setup is needed on the `QuantumToolbox` side. Currently supported backends are:
 
 | Backend | GPU sparse array | `64`-bit precision |
-|:------- |:------------- |:--------- |
-| [CUDA.jl](https://github.com/juliagpu/cuda.jl) | ✔️ (`cuSPARSE`) | ✔️ |
-| [Metal.jl](https://github.com/JuliaGPU/Metal.jl) | ✖️ | ✖️ |
+|:------- |:---------------- |:------------------ |
+| [CUDA.jl](https://github.com/juliagpu/cuda.jl) | ✔ (`cuSPARSE`) | ✔ |
+| [Metal.jl](https://github.com/JuliaGPU/Metal.jl) | ✘ | ✘ |
 
 Any other GPU array type that implements `Adapt.jl` correctly should work for dense arrays as well, even without a dedicated `QuantumToolbox` extension.
 
