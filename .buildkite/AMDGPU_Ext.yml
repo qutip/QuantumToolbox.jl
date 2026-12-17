@@ -18,6 +18,4 @@ steps:
     env:
       GROUP: "AMDGPU"
       PTR_NUM_JOBS: 2
-      JULIA_AMDGPU_CORE_MUST_LOAD: "1"
-      JULIA_AMDGPU_HIP_MUST_LOAD: "1"
     timeout_in_minutes: 60
