@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/qutip/QuantumToolbox.jl/tree/main)
 
+- Fix `QobjEvo` throwing an `AssertionError` when built from a `Tuple` that contains only constant operators. ([#817])
 - Fix wrong gradients of `sesolve` and `mesolve` with the adjoint methods of `SciMLSensitivity.jl` other than `BacksolveAdjoint` (e.g. `InterpolatingAdjoint` and `GaussAdjoint`), by no longer setting `save_everystep = false`, which is already the default. ([#808])
 - Fix `eigsolve` with `sigma` for sparse complex matrices (e.g., Liouvillians), which now use `UMFPACKFactorization` by default, as the real ones. The default sparse LU of `LinearSolve.jl` uses static pivoting and could miss the eigenvalue closest to `sigma`. ([#816])
 - Updates for GPU (CUDA) arrays ([#815]):
@@ -661,3 +662,4 @@ Release date: 2024-11-13
 [#808]: https://github.com/qutip/QuantumToolbox.jl/issues/808
 [#815]: https://github.com/qutip/QuantumToolbox.jl/issues/815
 [#816]: https://github.com/qutip/QuantumToolbox.jl/issues/816
+[#817]: https://github.com/qutip/QuantumToolbox.jl/issues/817
