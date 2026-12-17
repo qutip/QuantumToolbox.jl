@@ -8,14 +8,15 @@
 using Adapt
 ```
 
-Since `Adapt.jl` works recursively, `adapt` (and a backend's own convenience function, e.g. `cu` or `mtl`) can also be applied to a `Tuple` or `NamedTuple` containing quantum objects, e.g., `cu((H, ψ0))`. A `Vector` of quantum objects can be converted with broadcasting instead, e.g., `cu.(c_ops)`.
+Since `Adapt.jl` works recursively, `adapt` (and a backend's own convenience function, e.g. `cu`, `roc`, or `mtl`) can also be applied to a `Tuple` or `NamedTuple` containing quantum objects, e.g., `cu((H, ψ0))`. A `Vector` of quantum objects can be converted with broadcasting instead, e.g., `cu.(c_ops)`.
 
-The extensions below are triggered automatically once the corresponding GPU package is loaded alongside `QuantumToolbox`, and no extra setup is needed on the `QuantumToolbox` side. Currently supported backends are:
+The extensions below are triggered automatically once the corresponding GPU package is loaded together with `QuantumToolbox`, and no extra setup is needed on the `QuantumToolbox` side. Currently supported backends are:
 
 | Backend | GPU sparse array | `64`-bit precision |
 |:------- |:---------------- |:------------------ |
-| [CUDA.jl](https://github.com/juliagpu/cuda.jl) | ✔ (`cuSPARSE`) | ✔ |
-| [Metal.jl](https://github.com/JuliaGPU/Metal.jl) | ✘ | ✘ |
+| [`CUDA.jl`](https://github.com/juliagpu/cuda.jl) | ✔ (`cuSPARSE`) | ✔ |
+| [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl) | ✔ (`rocSPARSE`) | ✔ |
+| [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl) | ✘ | ✘ |
 
 Any other GPU array type that implements `Adapt.jl` correctly should work for dense arrays as well, even without a dedicated `QuantumToolbox` extension.
 
@@ -42,7 +43,7 @@ The available functions are listed as follows (where input `A` is a [`QuantumObj
 
 - `cu(A)`: convert dense arrays to `CuArray`, and sparse arrays to `CuSparseVector` or `CuSparseMatrixCSC`, while keeping the element type. It also supports the keyword arguments of `CUDA.cu`, such as `unified = true`.
 - `adapt(CuArray, A)`: same as `cu(A)`.
-- `adapt(CuArray{T}, A)`: same as above, but also convert the element type to `T`.
+- `adapt(CuArray{T}, A)`: same as `cu(A)`, but also convert the element type to `T`.
 - `adapt(Array, A)`: convert back to CPU arrays.
 
 Furthermore, the following constructors can be used to convert [`QuantumObject`](@ref) to a specific GPU array type (with element type `T`, if specified):
@@ -260,9 +261,39 @@ Alternatively, a [`QuantumObject`](@ref) can also be converted to `32`-bit preci
 !!! warning "Element type of `QuantumObjectEvolution`"
     `adapt(CuArray{ComplexF32}, H)` only converts the arrays of a [`QuantumObjectEvolution`](@ref), but not the time-dependent coefficients, which would lead to mixed precisions. For time-dependent quantum objects, please create them with the desired element type in the first place, as shown above.
 
+## AMDGPU.jl
+
+This extension supports GPU computation on AMD GPUs with [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl), including sparse-array support via its `rocSPARSE` submodule. It is triggered automatically once `AMDGPU` is loaded together with `QuantumToolbox`:
+
+```julia
+using QuantumToolbox
+using AMDGPU
+```
+
+`AMDGPU.jl` mirrors the `CUDA` API closely, so everything above applies the same way, just with different names:
+
+- `roc(A)`: convert dense arrays to `ROCArray`, and sparse arrays to `ROCSparseVector` or `ROCSparseMatrixCSC`, while keeping the element type.
+- `adapt(ROCArray, A)`: same as `roc(A)`.
+- `adapt(ROCArray{T}, A)`: same as `roc(A)`, but also convert the element type to `T`.
+- `adapt(Array, A)`: convert back to CPU arrays.
+
+Furthermore, the following constructors can be used to convert [`QuantumObject`](@ref) to a specific GPU array type (with element type `T`, if specified):
+
+- `ROCArray(A)` and `ROCArray{T}(A)`
+- `ROCSparseVector(A)` and `ROCSparseVector{T}(A)`
+- `ROCSparseMatrixCSC(A)` and `ROCSparseMatrixCSC{T}(A)`
+- `ROCSparseMatrixCSR(A)` and `ROCSparseMatrixCSR{T}(A)`
+
+```julia
+a = roc(destroy(20)) # ROCSparseMatrixCSC{ComplexF64, Int32}
+ψ0 = roc(fock(20, 0))
+```
+
+Just like `cuSPARSE`, `rocSPARSE` has a full sparse GPU array type and full `64`-bit precision support, so the [Choosing the precision](@ref doc-CUDA:Choosing-the-precision) section for `CUDA` also works here.
+
 ## Metal.jl
 
-This extension supports GPU computation on Apple Silicon with [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl). It is triggered automatically once `Metal` is loaded alongside `QuantumToolbox`:
+This extension supports GPU computation on Apple Silicon with [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl). It is triggered automatically once `Metal` is loaded together with `QuantumToolbox`:
 
 ```julia
 using QuantumToolbox
