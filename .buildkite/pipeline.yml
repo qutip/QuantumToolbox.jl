@@ -41,6 +41,18 @@ steps:
             - "Project.toml"
             - "codecov.yml"
           target: ".buildkite/AMDGPU_Ext.yml"
+      - staticfloat/forerunner: # oneAPI.jl tests
+          watch:
+            - ".buildkite/pipeline.yml"
+            - ".buildkite/oneAPI_Ext.yml"
+            - "src/**"
+            - "lib/QuantumToolboxCore/**"
+            - "test/runtests.jl"
+            - "test/utils/**"
+            - "test/ext-test/oneapi/**"
+            - "Project.toml"
+            - "codecov.yml"
+          target: ".buildkite/oneAPI_Ext.yml"
       - staticfloat/forerunner: # Metal.jl tests
           watch:
             - ".buildkite/pipeline.yml"

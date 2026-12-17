@@ -107,6 +107,7 @@ In order to get a better experience and take full advantage of `QuantumToolbox`
   - [`Adapt.jl`](https://github.com/JuliaGPU/Adapt.jl)
   - [`CUDA.jl`](https://github.com/JuliaGPU/CUDA.jl)
   - [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl)
+  - [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl)
   - [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl)
 - Distributed Computing support:
   - [`Distributed.jl`](https://github.com/JuliaLang/Distributed.jl)

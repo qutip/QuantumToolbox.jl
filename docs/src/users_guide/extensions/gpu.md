@@ -16,6 +16,7 @@ The extensions below are triggered automatically once the corresponding GPU pack
 |:------- |:---------------- |:------------------ |
 | [`CUDA.jl`](https://github.com/juliagpu/cuda.jl) | ✔ (`cuSPARSE`) | ✔ |
 | [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl) | ✔ (`rocSPARSE`) | ✔ |
+| [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl) | ⚠ (`oneMKL`) | ⚠ |
 | [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl) | ✘ | ✘ |
 
 Any other GPU array type that implements `Adapt.jl` correctly should work for dense arrays as well, even without a dedicated `QuantumToolbox` extension.
@@ -290,6 +291,39 @@ a = roc(destroy(20)) # ROCSparseMatrixCSC{ComplexF64, Int32}
 ```
 
 Just like `cuSPARSE`, `rocSPARSE` has a full sparse GPU array type and full `64`-bit precision support, so the [Choosing the precision](@ref doc-CUDA:Choosing-the-precision) section for `CUDA` also works here.
+
+## oneAPI.jl
+
+This extension supports GPU computation on Intel GPUs with [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl). It is triggered automatically once `oneAPI` is loaded together with `QuantumToolbox`:
+
+```julia
+using QuantumToolbox
+using oneAPI
+```
+
+`oneAPI.jl` has no `cu`/`roc`-style convenience function, so we use `adapt` to convert the arrays:
+
+`roc(A)`: convert dense arrays to `ROCArray`
+- `adapt(oneArray, A)`: convert arrays to `oneArray`
+- `adapt(oneArray{T}, A)`: convert arrays to `oneArray` and also convert the element type to `T`.
+- `adapt(Array, A)`: convert back to CPU arrays.
+
+!!! warning "64-bit precision depends on the device"
+    Whether `Float64`/`ComplexF64` is supported depends on the specific GPU; `oneAPI.jl` will check this at runtime.
+
+```julia
+a = oneArray(destroy(20))
+ψ0 = oneArray(fock(20, 0))
+```
+
+Furthermore, the following constructors can be used to convert [`QuantumObject`](@ref) to a specific GPU array type (with element type `T`, if specified):
+
+- `oneArray(A)` and `oneArray{T}(A)`
+- `oneSparseMatrixCSC(A)` and `oneSparseMatrixCSC{T}(A)`
+- `oneSparseMatrixCSR(A)` and `oneSparseMatrixCSR{T}(A)`
+
+!!! warning "Sparse support is Linux-only"
+    `oneAPI.jl` only loads its sparse-array support (`oneMKL`) on Linux. On other platforms, converting a sparse `QuantumObject` returns a dense `oneArray`, which uses more memory.
 
 ## Metal.jl
 
