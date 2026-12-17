@@ -5,6 +5,9 @@ using oneAPI.oneMKL
 using Adapt
 
 @testset "oneAPI (type conversion)" verbose = true begin
+    # Test that scalar indexing is disallowed
+    @test_throws ErrorException oneAPI.rand(1)[1]
+
     ψdi = Qobj(Int64[1, 0])
     ψdf = Qobj(Float64[1, 0])
     ψdc = Qobj(ComplexF64[1, 0])

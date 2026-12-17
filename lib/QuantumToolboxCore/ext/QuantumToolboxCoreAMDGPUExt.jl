@@ -11,7 +11,8 @@ import SparseArrays: sparse
 # For quantum objects, we keep the element type, so `roc` only moves the data to the GPU.
 struct ROCArrayEltypePreservingAdaptor end
 
-Adapt.adapt_storage(::ROCArrayEltypePreservingAdaptor, xs::AbstractArray{T, N}) where {T, N} = adapt(ROCArray{T, N}, xs)
+# don't specify `xs::AbstractArray{T, N}`, it bypasses AMDGPU's sparse-preserving overloads
+Adapt.adapt_storage(::ROCArrayEltypePreservingAdaptor, xs::AbstractArray{T}) where {T} = adapt(ROCArray{T}, xs)
 Adapt.adapt_storage(::ROCArrayEltypePreservingAdaptor, xs::ROCSparseVecOrMat) = xs # already on the GPU
 
 Adapt.adapt_structure(::Float32Adaptor, A::AbstractQuantumObject) = adapt(ROCArrayEltypePreservingAdaptor(), A)
