@@ -1,6 +1,7 @@
 using Test
 using QuantumToolbox
 using oneAPI
+using oneAPI.oneMKL
 using Adapt
 
 @testset "oneAPI (type conversion)" verbose = true begin
@@ -33,7 +34,7 @@ using Adapt
         typeof(oneArray{ComplexF32}(Xdc).data) <:
         oneArray{ComplexF32, 2}
 
-    # type conversion of oneAPI sparse arrays (requires `oneMKL`, i.e. Linux)
+    # type conversion of oneAPI sparse arrays (requires `oneMKL` and Linux OS)
     @test typeof(adapt(oneArray, Xsi).data) == typeof(oneSparseMatrixCSC(Xsi).data) == oneSparseMatrixCSC{Int64, Int32}
     @test typeof(adapt(oneArray{Int32}, Xsi).data) ==
         typeof(oneSparseMatrixCSC{Int32}(Xsi).data) ==
