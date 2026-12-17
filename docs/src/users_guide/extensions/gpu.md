@@ -12,18 +12,18 @@ Since `Adapt.jl` works recursively, `adapt` (and a backend's own convenience fun
 
 The extensions below are triggered automatically once the corresponding GPU package is loaded together with `QuantumToolbox`, and no extra setup is needed on the `QuantumToolbox` side. Currently supported backends are:
 
-| Backend | GPU sparse array | `64`-bit precision |
-|:------- |:---------------- |:------------------ |
-| [`CUDA.jl`](https://github.com/juliagpu/cuda.jl) | ✔ (`cuSPARSE`) | ✔ |
-| [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl) | ✔ (`rocSPARSE`) | ✔ |
-| [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl) | ⚠ (`oneMKL`) | ⚠ |
-| [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl) | ✘ | ✘ |
+| Backend | Package | GPU sparse array | 64-bit precision |
+|:-------:|:-------:|:----------------- |:------------------:|
+| NVIDIA CUDA | [`CUDA.jl`](https://github.com/juliagpu/cuda.jl) | ✔ (`cuSPARSE`) | ✔ |
+| AMD ROCm | [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl) | ✔ (`rocSPARSE`) | ✔ |
+| Intel oneAPI | [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl) | ⚠ (`oneMKL`) | ⚠ |
+| Apple Metal | [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl) | ✘ | ✘ |
 
 Any other GPU array type that implements `Adapt.jl` correctly should work for dense arrays as well, even without a dedicated `QuantumToolbox` extension.
 
 ## CUDA.jl
 
-This is an extension to support GPU computation with [`CUDA.jl`](https://github.com/JuliaGPU/CUDA.jl), by converting the `data` of the quantum objects from standard dense and sparse CPU arrays to GPU arrays.
+This is an extension to support GPU computation on NVIDIA GPUs with [`CUDA.jl`](https://github.com/JuliaGPU/CUDA.jl), by converting the `data` of the quantum objects from standard dense and sparse CPU arrays to GPU arrays.
 
 This extension will be automatically triggered if `QuantumToolboxCore.jl`, `CUDACore`, and `cuSPARSE` are all loaded:
 
@@ -264,14 +264,14 @@ Alternatively, a [`QuantumObject`](@ref) can also be converted to `32`-bit preci
 
 ## AMDGPU.jl
 
-This extension supports GPU computation on AMD GPUs with [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl), including sparse-array support via its `rocSPARSE` submodule. It is triggered automatically once `AMDGPU` is loaded together with `QuantumToolbox`:
+This extension supports GPU computation on AMD GPUs (ROCm) with [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl), including sparse-array support via its `rocSPARSE` submodule. It is triggered automatically once `AMDGPU` is loaded together with `QuantumToolbox`:
 
 ```julia
 using QuantumToolbox
 using AMDGPU
 ```
 
-`AMDGPU.jl` mirrors the `CUDA` API closely, so everything above applies the same way, just with different names:
+The available functions are listed as follows (where input `A` is a [`QuantumObject`](@ref) or a [`QuantumObjectEvolution`](@ref)):
 
 - `roc(A)`: convert dense arrays to `ROCArray`, and sparse arrays to `ROCSparseVector` or `ROCSparseMatrixCSC`, while keeping the element type.
 - `adapt(ROCArray, A)`: same as `roc(A)`.
@@ -301,20 +301,14 @@ using QuantumToolbox
 using oneAPI
 ```
 
-`oneAPI.jl` has no `cu`/`roc`-style convenience function, so we use `adapt` to convert the arrays:
+The available functions are listed as follows (where input `A` is a [`QuantumObject`](@ref) or a [`QuantumObjectEvolution`](@ref)):
 
-`roc(A)`: convert dense arrays to `ROCArray`
 - `adapt(oneArray, A)`: convert arrays to `oneArray`
 - `adapt(oneArray{T}, A)`: convert arrays to `oneArray` and also convert the element type to `T`.
 - `adapt(Array, A)`: convert back to CPU arrays.
 
 !!! warning "64-bit precision depends on the device"
     Whether `Float64`/`ComplexF64` is supported depends on the specific GPU; `oneAPI.jl` will check this at runtime.
-
-```julia
-a = oneArray(destroy(20))
-ψ0 = oneArray(fock(20, 0))
-```
 
 Furthermore, the following constructors can be used to convert [`QuantumObject`](@ref) to a specific GPU array type (with element type `T`, if specified):
 
@@ -325,23 +319,31 @@ Furthermore, the following constructors can be used to convert [`QuantumObject`]
 !!! warning "Sparse support is Linux-only"
     `oneAPI.jl` only loads its sparse-array support (`oneMKL`) on Linux. On other platforms, converting a sparse `QuantumObject` returns a dense `oneArray`, which uses more memory.
 
+```julia
+a = oneArray(destroy(20))
+ψ0 = oneArray(fock(20, 0))
+```
+
 ## Metal.jl
 
-This extension supports GPU computation on Apple Silicon with [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl). It is triggered automatically once `Metal` is loaded together with `QuantumToolbox`:
+This extension supports GPU computation on Apple Silicon GPU with [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl). It is triggered automatically once `Metal` is loaded together with `QuantumToolbox`:
 
 ```julia
 using QuantumToolbox
 using Metal
 ```
 
-Just like with CUDA, quantum objects can be moved to the GPU with `mtl(A)`, or with `adapt(MtlArray, A)` / `adapt(MtlArray{T}, A)`:
+The available functions are listed as follows (where input `A` is a [`QuantumObject`](@ref) or a [`QuantumObjectEvolution`](@ref)):
+
+- `mtl(A)`: convert dense arrays to `MtlArray`, while keeping the element type.
+- `adapt(MtlArray, A)`: same as `mtl(A)`.
+- `adapt(MtlArray{T}, A)`: same as `mtl(A)`, but also convert the element type to `T`.
+- `adapt(Array, A)`: convert back to CPU arrays.
+
+!!! warning "Metal has no sparse GPU array type and only supports `32`-bit precision"
+    There is currently no sparse GPU array type for `Metal.jl`. Converting a sparse `QuantumObject` with `mtl`/`adapt` returns a dense `MtlArray`, which uses more memory. Furthermore, Apple GPUs have no hardware support for `64`-bit precision. It therefore downcasts `Float64`/`ComplexF64` data to `Float32`/`ComplexF32` automatically. Explicitly requesting `adapt(MtlArray{Float64}, A)` (or `{ComplexF64}`) fails instead of silently converting. It is recommended to create the quantum objects directly with `ComplexF32`, as described in [Choosing the precision](@ref doc-CUDA:Choosing-the-precision) for CUDA.
 
 ```julia
 a = mtl(destroy(ComplexF32, 20))
 ψ0 = mtl(fock(ComplexF32, 20, 0))
 ```
-
-Alternatively, the constructors `MtlArray(A)` and `MtlArray{T}(A)` can be used directly on a [`QuantumObject`](@ref), similar to `CuArray(A)` for CUDA. Unlike `mtl`/`adapt`, these constructors keep the requested element type as-is (so `MtlArray(A)` on a `Float64`/`ComplexF64` object fails rather than downcasting it).
-
-!!! warning "Metal has no sparse GPU array type and only supports `32`-bit precision"
-    There is currently no sparse GPU array type for `Metal.jl`. Converting a sparse `QuantumObject` with `mtl`/`adapt` returns a dense `MtlArray`, which uses more memory. Furthermore, Apple GPUs have no hardware support for `64`-bit precision. It therefore downcasts `Float64`/`ComplexF64` data to `Float32`/`ComplexF32` automatically. Explicitly requesting `adapt(MtlArray{Float64}, A)` (or `{ComplexF64}`) fails instead of silently converting. It is recommended to create the quantum objects directly with `ComplexF32`, as described in [Choosing the precision](@ref doc-CUDA:Choosing-the-precision) for CUDA.
