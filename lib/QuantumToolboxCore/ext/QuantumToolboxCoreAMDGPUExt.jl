@@ -16,7 +16,7 @@ Adapt.adapt_storage(::ROCArrayEltypePreservingAdaptor, xs::ROCSparseVecOrMat) = 
 
 Adapt.adapt_structure(::Float32Adaptor, A::AbstractQuantumObject) = adapt(ROCArrayEltypePreservingAdaptor(), A)
 
-# Conversion to a specific (dense or sparse) GPU array type, similar to `SparseMatrixCSC(A)` for CPU arrays
+# Conversion to a specific (dense or sparse) GPU array type
 for AType in (:ROCArray, :ROCSparseVector, :ROCSparseMatrixCSC, :ROCSparseMatrixCSR)
     docstring = """
         $AType(A::QuantumObject)
