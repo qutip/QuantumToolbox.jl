@@ -36,8 +36,8 @@ if isdefined(oneAPI, :oneMKL)
         end
     end
 
-    # `oneMKL` has no generic `sparse(I, J, V, m, n; fmt=...)` triplet constructor
-    # so build the equivalent via `oneSparseMatrixCOO`.
+    # TODO: use `sparse(args..., fmt = :csc)` once oneAPI supports it:
+    # https://github.com/JuliaGPU/oneAPI.jl/pull/820
     QuantumToolboxCore._sparse_similar(::oneSparseMatrixCSC, I, J, V, m, n) =
         oneSparseMatrixCSC(oneSparseMatrixCOO(I, J, V, (m, n)))
     QuantumToolboxCore._sparse_similar(::oneSparseMatrixCSR, I, J, V, m, n) =
