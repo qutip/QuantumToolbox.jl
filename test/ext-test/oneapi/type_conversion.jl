@@ -61,6 +61,11 @@ using Adapt
     @test typeof(oneSparseMatrixCSR(Xsc).data) == oneSparseMatrixCSR{ComplexF64, Int32}
     @test typeof(oneSparseMatrixCSR{ComplexF32}(Xsc).data) == oneSparseMatrixCSR{ComplexF32, Int32}
 
+    # Sparse To Dense (oneAPI has no sparse vector type, so matrices only)
+    @test to_dense(adapt(oneArray, Xsi)).data isa oneMatrix{Int64}
+    @test to_dense(adapt(oneArray, Xsf)).data isa oneMatrix{Float64}
+    @test to_dense(adapt(oneArray, Xsc)).data isa oneMatrix{ComplexF64}
+
     # type conversion of QobjEvo
     H = QobjEvo(sigmax(ComplexF32), (p, t) -> sin(t))
     H_gpu = adapt(oneArray{ComplexF32}, H)
