@@ -2,59 +2,9 @@ using Test
 using QuantumToolbox
 using AMDGPU
 using Adapt
-using LinearAlgebra
-using FillArrays: Eye
 import SparseArrays: SparseMatrixCSC
 
 @testset "AMDGPU (example in README)" verbose = true begin
-    # --- live dispatch trace: print the type after every step of liouvillian's internals,
-    # to find exactly where (if anywhere) an Adjoint/Transpose wrapper survives unmaterialized ---
-    let
-        dbg_N = 20
-        dbg_a = roc(destroy(dbg_N))
-        println("[dbg] a.data :: ", typeof(dbg_a.data)); flush(stdout)
-
-        dbg_adj_a = dbg_a'
-        println("[dbg] a'.data :: ", typeof(dbg_adj_a.data)); flush(stdout)
-
-        dbg_H = 1.0 * dbg_adj_a * dbg_a
-        println("[dbg] H.data :: ", typeof(dbg_H.data)); flush(stdout)
-
-        dbg_c = sqrt(0.1) * dbg_a
-        println("[dbg] c_op.data :: ", typeof(dbg_c.data)); flush(stdout)
-
-        dbg_O = dbg_c.data
-        dbg_OdO = dbg_O' * dbg_O
-        println("[dbg] O'*O :: ", typeof(dbg_OdO)); flush(stdout)
-
-        dbg_Eye = Eye{ComplexF64}(size(dbg_O, 1))
-        dbg_spre = kron(dbg_Eye, dbg_OdO)
-        println("[dbg] kron(Eye, Od_O) :: ", typeof(dbg_spre)); flush(stdout)
-
-        dbg_spost = kron(transpose(dbg_OdO), dbg_Eye)
-        println("[dbg] kron(transpose(Od_O), Eye) :: ", typeof(dbg_spost)); flush(stdout)
-
-        dbg_summed = dbg_spre + dbg_spost
-        println("[dbg] spre+spost :: ", typeof(dbg_summed)); flush(stdout)
-
-        dbg_halved = dbg_summed / 2
-        println("[dbg] (spre+spost)/2 :: ", typeof(dbg_halved)); flush(stdout)
-
-        dbg_sprepost = kron(conj(dbg_O), dbg_O)
-        println("[dbg] sprepost = kron(conj(O),O) :: ", typeof(dbg_sprepost)); flush(stdout)
-
-        dbg_dissipator = dbg_sprepost - dbg_halved
-        println("[dbg] dissipator :: ", typeof(dbg_dissipator)); flush(stdout)
-
-        println(); flush(stdout)
-        println("[dbg] === now via the real QuantumToolbox API ==="); flush(stdout)
-        dbg_L = liouvillian(dbg_H, [dbg_c])
-        println("[dbg] L.data :: ", typeof(dbg_L.data)); flush(stdout)
-        println("[dbg] is Adjoint/Transpose wrapped? ", dbg_L.data isa Union{Adjoint, Transpose}); flush(stdout)
-        println(); flush(stdout)
-    end
-    # --- end live dispatch trace ---
-
     N = 20
     ω64 = 1.0    # Float64
     ω32 = 1.0f0  # Float32
@@ -80,24 +30,42 @@ import SparseArrays: SparseMatrixCSC
     a_gpu64 = roc(destroy(N))
     ψ0_gpu64 = roc(fock(N, 3))
     H_gpu64 = ω64 * a_gpu64' * a_gpu64
+    println("[dbg] H_gpu64.data :: ", typeof(H_gpu64.data)); flush(stdout)
     c_ops_gpu64 = [sqrt(γ64) * a_gpu64]
-    sol_gpu64 = mesolve(H_gpu64, ψ0_gpu64, tlist, c_ops_gpu64, e_ops = [a_gpu64' * a_gpu64], progress_bar = Val(false))
+    println("[dbg] c_ops_gpu64[1].data :: ", typeof(c_ops_gpu64[1].data)); flush(stdout)
+    e_op_gpu64 = a_gpu64' * a_gpu64
+    println("[dbg] e_op_gpu64.data :: ", typeof(e_op_gpu64.data)); flush(stdout)
+    println("[dbg] about to call mesolve (no matrix_form)..."); flush(stdout)
+    sol_gpu64 = mesolve(H_gpu64, ψ0_gpu64, tlist, c_ops_gpu64, e_ops = [e_op_gpu64], progress_bar = Val(false))
+    println("[dbg] mesolve (no matrix_form) returned OK"); flush(stdout)
     # matrix_form = Val(true) case
-    sol_gpu64_mat = mesolve(H_gpu64, ψ0_gpu64, tlist, c_ops_gpu64, e_ops = [a_gpu64' * a_gpu64], progress_bar = Val(false), matrix_form = Val(true))
+    println("[dbg] about to call mesolve (matrix_form = Val(true))..."); flush(stdout)
+    sol_gpu64_mat = mesolve(H_gpu64, ψ0_gpu64, tlist, c_ops_gpu64, e_ops = [e_op_gpu64], progress_bar = Val(false), matrix_form = Val(true))
+    println("[dbg] mesolve (matrix_form = Val(true)) returned OK"); flush(stdout)
 
     ## calculate by GPU (with 32-bit)
+    println("[dbg] starting 32-bit GPU block..."); flush(stdout)
     a_gpu32 = adapt(ROCArray{ComplexF32}, destroy(N))
     ψ0_gpu32 = adapt(ROCArray{ComplexF32}, fock(N, 3))
     H_gpu32 = ω32 * a_gpu32' * a_gpu32
     c_ops_gpu32 = [sqrt(γ32) * a_gpu32]
-    sol_gpu32 = mesolve(H_gpu32, ψ0_gpu32, tlist, c_ops_gpu32, e_ops = [a_gpu32' * a_gpu32], progress_bar = Val(false))
+    e_op_gpu32 = a_gpu32' * a_gpu32
+    println("[dbg] about to call mesolve (32-bit, no matrix_form)..."); flush(stdout)
+    sol_gpu32 = mesolve(H_gpu32, ψ0_gpu32, tlist, c_ops_gpu32, e_ops = [e_op_gpu32], progress_bar = Val(false))
+    println("[dbg] mesolve (32-bit, no matrix_form) returned OK"); flush(stdout)
     # matrix_form = Val(true) case
-    sol_gpu32_mat = mesolve(H_gpu32, ψ0_gpu32, tlist, c_ops_gpu32, e_ops = [a_gpu32' * a_gpu32], progress_bar = Val(false), matrix_form = Val(true))
+    println("[dbg] about to call mesolve (32-bit, matrix_form = Val(true))..."); flush(stdout)
+    sol_gpu32_mat = mesolve(H_gpu32, ψ0_gpu32, tlist, c_ops_gpu32, e_ops = [e_op_gpu32], progress_bar = Val(false), matrix_form = Val(true))
+    println("[dbg] mesolve (32-bit, matrix_form = Val(true)) returned OK"); flush(stdout)
 
     L_cpu64 = liouvillian(H_cpu64, c_ops_cpu64)
+    println("[dbg] about to call liouvillian(H_gpu64, c_ops_gpu64)..."); flush(stdout)
     L_gpu64 = liouvillian(H_gpu64, c_ops_gpu64)
+    println("[dbg] L_gpu64.data :: ", typeof(L_gpu64.data)); flush(stdout)
 
+    println("[dbg] about to call SparseMatrixCSC(L_gpu64.data)..."); flush(stdout)
     @test SparseMatrixCSC(L_gpu64.data) ≈ L_cpu64.data
+    println("[dbg] SparseMatrixCSC(L_gpu64.data) returned OK"); flush(stdout)
 
     @test all([isapprox(sol_cpu64.expect[i], sol_gpu64.expect[i]) for i in 1:length(tlist)])
     @test all([isapprox(sol_cpu32.expect[i], sol_gpu32.expect[i]; atol = 1.0f-6) for i in 1:length(tlist)])
