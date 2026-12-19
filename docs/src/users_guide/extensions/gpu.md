@@ -13,7 +13,7 @@ Since `Adapt.jl` works recursively, `adapt` (and a backend's own convenience fun
 The extensions below are triggered automatically once the corresponding GPU package is loaded together with `QuantumToolbox`, and no extra setup is needed on the `QuantumToolbox` side. Currently supported backends are:
 
 | Backend | Package | GPU sparse array | 64-bit precision |
-|:-------:|:-------:|:----------------- |:------------------:|
+|:-------:|:-------:|:---------------- |:----------------:|
 | NVIDIA CUDA | [`CUDA.jl`](https://github.com/juliagpu/cuda.jl) | ✔ (`cuSPARSE`) | ✔ |
 | AMD ROCm | [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl) | ✔ (`rocSPARSE`) | ✔ |
 | Intel oneAPI | [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl) | ⚠ (`oneMKL`) | ⚠ |
