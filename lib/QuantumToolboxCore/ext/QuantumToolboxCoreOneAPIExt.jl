@@ -36,12 +36,8 @@ if isdefined(oneAPI, :oneMKL)
         end
     end
 
-    # TODO: use `sparse(args..., fmt = :csc)` once oneAPI supports it:
-    # https://github.com/JuliaGPU/oneAPI.jl/pull/820
-    QuantumToolboxCore._sparse_similar(::oneSparseMatrixCSC, I, J, V, m, n) =
-        oneSparseMatrixCSC(oneSparseMatrixCOO(I, J, V, (m, n)))
-    QuantumToolboxCore._sparse_similar(::oneSparseMatrixCSR, I, J, V, m, n) =
-        oneSparseMatrixCSR(oneSparseMatrixCOO(I, J, V, (m, n)))
+    QuantumToolboxCore._sparse_similar(::oneSparseMatrixCSC, args...) = sparse(args..., fmt = :csc)
+    QuantumToolboxCore._sparse_similar(::oneSparseMatrixCSR, args...) = sparse(args..., fmt = :csr)
 end
 
 function __init__()
