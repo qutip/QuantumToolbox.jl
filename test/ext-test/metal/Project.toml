@@ -1,0 +1,14 @@
+[deps]
+Adapt = "79e6a3ab-5dfb-504d-930d-738a2a938a0e"
+Metal = "dde4c033-4e86-420c-a63e-0dd931031962"
+ParallelTestRunner = "d3525ed8-44d0-4b2c-a655-542cee43accc"
+QuantumToolbox = "6c2fb7c5-b903-41d2-bc5e-5a7c320b9fab"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+QuantumToolbox = {path = "../../.."}
+
+[compat]
+Adapt = "4"
+Metal = "1"
+ParallelTestRunner = "2"

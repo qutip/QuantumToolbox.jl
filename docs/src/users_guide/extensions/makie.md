@@ -1,4 +1,4 @@
-# [Extension for the Makie.jl ecosystem](@id doc:Makie)
+# [Extension for Makie.jl ecosystem](@id doc:Makie)
 
 This is an extension to support visualization (plotting functions) using [`Makie.jl`](https://github.com/MakieOrg/Makie.jl) library.
 

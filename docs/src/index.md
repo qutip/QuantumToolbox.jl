@@ -48,7 +48,7 @@ features:
   - icon: <img width="64" height="64" src="https://cuda.juliagpu.org/stable/assets/logo.png" />
     title: GPU Computing
     details: Leverage GPU resources for high-performance computing. Simulate quantum dynamics directly on the GPU with the same syntax as the CPU case.
-    link: /users_guide/extensions/cuda
+    link: /users_guide/extensions/gpu
   - icon: <img width="64" height="64" src="https://img.icons8.com/?size=100&id=1W4Bkj363ov0&format=png&color=000000" />
     title: Distributed Computing
     details: Distribute the computation over multiple nodes (e.g., a cluster). Simulate hundreds of quantum trajectories in parallel on a cluster, with, again, the same syntax as the simple case.
@@ -104,7 +104,11 @@ In order to get a better experience and take full advantage of `QuantumToolbox`
   - [`DifferentialEquations.jl`](https://github.com/SciML/DifferentialEquations.jl) or [`OrdinaryDiffEq.jl`](https://github.com/SciML/OrdinaryDiffEq.jl)
   - [`LinearSolve.jl`](https://github.com/SciML/LinearSolve.jl)
 - GPU support:
+  - [`Adapt.jl`](https://github.com/JuliaGPU/Adapt.jl)
   - [`CUDA.jl`](https://github.com/JuliaGPU/CUDA.jl)
+  - [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl)
+  - [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl)
+  - [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl)
 - Distributed Computing support:
   - [`Distributed.jl`](https://github.com/JuliaLang/Distributed.jl)
   - [`SlurmClusterManager.jl`](https://github.com/JuliaParallel/SlurmClusterManager.jl)

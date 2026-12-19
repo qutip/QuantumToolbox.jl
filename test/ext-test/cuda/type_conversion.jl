@@ -70,6 +70,10 @@ using Adapt
     @test typeof(CuSparseMatrixCSR(Xsc).data) == CuSparseMatrixCSR{ComplexF64, Int32}
     @test typeof(CuSparseMatrixCSR{ComplexF32}(Xsc).data) == CuSparseMatrixCSR{ComplexF32, Int32}
 
+    # re-applying `cu` to an already-GPU sparse array should return the same array, instead of copying it.
+    Xsc_gpu = cu(Xsc)
+    @test cu(Xsc_gpu).data === Xsc_gpu.data
+
     # deprecated keyword argument `word_size`
     @test_throws DomainError cu(ψdi; word_size = 16)
     @test (@test_deprecated cu(Xdi; word_size = 32)).data isa CuArray{Int32, 2}
@@ -82,4 +86,11 @@ using Adapt
     # @test to_dense(cu(Xsi)).data isa CuMatrix{Int64} # TODO: Fix this in CUDA.jl
     @test to_dense(cu(Xsf)).data isa CuMatrix{Float64}
     @test to_dense(cu(Xsc)).data isa CuMatrix{ComplexF64}
+
+    # type conversion of QobjEvo
+    H = QobjEvo(sigmax(), (p, t) -> sin(t))
+    H_gpu = cu(H)
+    @test H_gpu isa QuantumObjectEvolution
+    @test H_gpu(0.1).data isa CuSparseMatrixCSC{ComplexF64, Int32}
+    @test Array(H_gpu(0.1).data) ≈ sin(0.1) * Array(sigmax().data)
 end
