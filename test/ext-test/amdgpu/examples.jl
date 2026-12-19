@@ -2,9 +2,59 @@ using Test
 using QuantumToolbox
 using AMDGPU
 using Adapt
+using LinearAlgebra
+using FillArrays: Eye
 import SparseArrays: SparseMatrixCSC
 
 @testset "AMDGPU (example in README)" verbose = true begin
+    # --- live dispatch trace: print the type after every step of liouvillian's internals,
+    # to find exactly where (if anywhere) an Adjoint/Transpose wrapper survives unmaterialized ---
+    let
+        dbg_N = 20
+        dbg_a = roc(destroy(dbg_N))
+        println("[dbg] a.data :: ", typeof(dbg_a.data)); flush(stdout)
+
+        dbg_adj_a = dbg_a'
+        println("[dbg] a'.data :: ", typeof(dbg_adj_a.data)); flush(stdout)
+
+        dbg_H = 1.0 * dbg_adj_a * dbg_a
+        println("[dbg] H.data :: ", typeof(dbg_H.data)); flush(stdout)
+
+        dbg_c = sqrt(0.1) * dbg_a
+        println("[dbg] c_op.data :: ", typeof(dbg_c.data)); flush(stdout)
+
+        dbg_O = dbg_c.data
+        dbg_OdO = dbg_O' * dbg_O
+        println("[dbg] O'*O :: ", typeof(dbg_OdO)); flush(stdout)
+
+        dbg_Eye = Eye{ComplexF64}(size(dbg_O, 1))
+        dbg_spre = kron(dbg_Eye, dbg_OdO)
+        println("[dbg] kron(Eye, Od_O) :: ", typeof(dbg_spre)); flush(stdout)
+
+        dbg_spost = kron(transpose(dbg_OdO), dbg_Eye)
+        println("[dbg] kron(transpose(Od_O), Eye) :: ", typeof(dbg_spost)); flush(stdout)
+
+        dbg_summed = dbg_spre + dbg_spost
+        println("[dbg] spre+spost :: ", typeof(dbg_summed)); flush(stdout)
+
+        dbg_halved = dbg_summed / 2
+        println("[dbg] (spre+spost)/2 :: ", typeof(dbg_halved)); flush(stdout)
+
+        dbg_sprepost = kron(conj(dbg_O), dbg_O)
+        println("[dbg] sprepost = kron(conj(O),O) :: ", typeof(dbg_sprepost)); flush(stdout)
+
+        dbg_dissipator = dbg_sprepost - dbg_halved
+        println("[dbg] dissipator :: ", typeof(dbg_dissipator)); flush(stdout)
+
+        println(); flush(stdout)
+        println("[dbg] === now via the real QuantumToolbox API ==="); flush(stdout)
+        dbg_L = liouvillian(dbg_H, [dbg_c])
+        println("[dbg] L.data :: ", typeof(dbg_L.data)); flush(stdout)
+        println("[dbg] is Adjoint/Transpose wrapped? ", dbg_L.data isa Union{Adjoint, Transpose}); flush(stdout)
+        println(); flush(stdout)
+    end
+    # --- end live dispatch trace ---
+
     N = 20
     ω64 = 1.0    # Float64
     ω32 = 1.0f0  # Float32

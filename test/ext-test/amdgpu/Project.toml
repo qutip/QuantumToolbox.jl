@@ -1,6 +1,8 @@
 [deps]
 Adapt = "79e6a3ab-5dfb-504d-930d-738a2a938a0e"
 AMDGPU = "21141c5a-9bdb-4563-92ae-f87d6854732e"
+FillArrays = "1a297f60-69ca-5386-bcde-b61e274b549b"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 ParallelTestRunner = "d3525ed8-44d0-4b2c-a655-542cee43accc"
 QuantumToolbox = "6c2fb7c5-b903-41d2-bc5e-5a7c320b9fab"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
@@ -10,5 +12,6 @@ QuantumToolbox = {path = "../../.."}
 
 [compat]
 Adapt = "4"
-AMDGPU = "2"
+AMDGPU = "2.7"
+FillArrays = "1"
 ParallelTestRunner = "2"

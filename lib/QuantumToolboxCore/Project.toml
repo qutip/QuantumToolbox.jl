@@ -32,7 +32,7 @@ QuantumToolboxCoreQuantumInterfaceExt = "QuantumInterface"
 
 [compat]
 Adapt = "4"
-AMDGPU = "2"
+AMDGPU = "2.7"
 CUDACore = "6"
 cuSPARSE = "6"
 FillArrays = "1"
