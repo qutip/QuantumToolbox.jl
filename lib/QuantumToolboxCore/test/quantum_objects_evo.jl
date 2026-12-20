@@ -200,6 +200,8 @@ import SciMLOperators: AddedOperator
         @test isconstant(a) == true
         @test isconstant(H_td) == false
         @test isconstant(QobjEvo(a)) == true
+        @test isconstant(QobjEvo((a' * a, a + a'))) == true
+        @test QobjEvo((a' * a, a + a'))(p, t) ≈ a' * a + a + a'
         @test isoper(H_td) == true
         @test QobjEvo(a, coef1) == QobjEvo((a, coef1))
 
