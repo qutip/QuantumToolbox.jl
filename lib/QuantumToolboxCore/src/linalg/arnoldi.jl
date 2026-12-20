@@ -33,13 +33,26 @@ function arnoldi_step!(A, V::AbstractMatrix{T}, H::AbstractMatrix{T}, i::TI) whe
     vᵢ = view(V, :, i)
     vᵢ₊₁ = view(V, :, i + 1)
     mul!(vᵢ₊₁, A, vᵢ)
+    norm_Av = norm(vᵢ₊₁)
     for j in 1:i
         vⱼ = view(V, :, j)
         H[j, i] = dot(vⱼ, vᵢ₊₁)
         axpy!(-H[j, i], vⱼ, vᵢ₊₁)
     end
-    β = H[i + 1, i] = norm(vᵢ₊₁)
-    vᵢ₊₁ ./= H[i + 1, i]
+    β = norm(vᵢ₊₁)
+    # A single Gram-Schmidt pass loses orthogonality when it cancels most of A * vᵢ,
+    # so do a second pass in that case (DGKS criterion).
+    if β < norm_Av / sqrt(2)
+        for j in 1:i
+            vⱼ = view(V, :, j)
+            c = dot(vⱼ, vᵢ₊₁)
+            H[j, i] += c
+            axpy!(-c, vⱼ, vᵢ₊₁)
+        end
+        β = norm(vᵢ₊₁)
+    end
+    H[i + 1, i] = β
+    vᵢ₊₁ ./= β
     return β
 end
 

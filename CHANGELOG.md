@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `cu(A)` now keeps the element type of quantum objects. The keyword argument `word_size` of `cu` is deprecated, use `adapt(CuArray{T}, A)` from `Adapt.jl` instead, e.g., `adapt(CuArray{ComplexF32}, A)`.
   - Remove type piracy of `LinearAlgebra.dot` in the CUDA extension.
 - Fix `QobjEvo` throwing an `AssertionError` when built from a `Tuple` that contains only constant operators. ([#817], [#819])
+- Fix `eigsolve` without `sigma` returning wrong eigenvalues, with `converged = true`, when many restarts are needed (e.g., for the lowest eigenvalues). The Arnoldi step now reorthogonalizes the new basis vector when needed (DGKS criterion). ([#811])
 
 ## [v0.52.0]
 Release date: 2026-11-13
@@ -660,6 +661,7 @@ Release date: 2024-11-13
 [#805]: https://github.com/qutip/QuantumToolbox.jl/issues/805
 [#807]: https://github.com/qutip/QuantumToolbox.jl/issues/807
 [#808]: https://github.com/qutip/QuantumToolbox.jl/issues/808
+[#811]: https://github.com/qutip/QuantumToolbox.jl/issues/811
 [#815]: https://github.com/qutip/QuantumToolbox.jl/issues/815
 [#816]: https://github.com/qutip/QuantumToolbox.jl/issues/816
 [#817]: https://github.com/qutip/QuantumToolbox.jl/issues/817
