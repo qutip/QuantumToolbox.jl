@@ -1,5 +1,6 @@
 using Test
 using QuantumToolbox
+import LinearAlgebra, SparseArrays
 
 @testset "Eigenvalues" begin
     σx = sigmax()
@@ -120,6 +121,21 @@ using QuantumToolbox
     a_cav = destroy(32)
     L_cav = liouvillian(a_cav' * a_cav, [a_cav])
     @test abs(eigsolve(L_cav, sigma = 1.0e-12).values[1]) < 1.0e-10
+
+    # Lowest eigenvalues without sigma need many restarts (issue #811)
+    n_ho = 1000
+    x_ho = range(-10, 10, n_ho)
+    dx_ho = step(x_ho)
+    A_ho = SparseArrays.spdiagm(
+        -1 => fill(-1 / dx_ho^2, n_ho - 1),
+        0 => 2 / dx_ho^2 .+ x_ho .^ 2 ./ 4,
+        1 => fill(-1 / dx_ho^2, n_ho - 1),
+    )
+    exact_ho = LinearAlgebra.eigvals(LinearAlgebra.Symmetric(Matrix(A_ho)))[1:2]
+    res_ho = eigsolve(A_ho; eigvals = 2, sortby = real, rev = false, krylovdim = 40, maxiter = 2000)
+    @test res_ho.converged
+    @test real.(res_ho.values) ≈ exact_ho rtol = 1.0e-6
+    @test all(v -> LinearAlgebra.norm(v) ≈ 1, eachcol(res_ho.vectors))
 
     @testset "Type Inference (eigen)" begin
         UnionType = Union{
