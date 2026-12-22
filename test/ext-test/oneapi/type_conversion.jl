@@ -38,28 +38,28 @@ using Adapt
         oneArray{ComplexF32, 2}
 
     # type conversion of oneAPI sparse arrays (requires `oneMKL` and Linux OS)
-    @test typeof(adapt(oneArray, Xsi).data) == typeof(oneSparseMatrixCSC(Xsi).data) == oneSparseMatrixCSC{Int64, Int32}
+    @test typeof(adapt(oneArray, Xsi).data) == typeof(oneSparseMatrixCSC(Xsi).data) == oneSparseMatrixCSC{Int64, Int64}
     @test typeof(adapt(oneArray{Int32}, Xsi).data) ==
         typeof(oneSparseMatrixCSC{Int32}(Xsi).data) ==
-        oneSparseMatrixCSC{Int32, Int32}
+        oneSparseMatrixCSC{Int32, Int64}
     @test typeof(adapt(oneArray, Xsf).data) ==
         typeof(oneSparseMatrixCSC(Xsf).data) ==
-        oneSparseMatrixCSC{Float64, Int32}
+        oneSparseMatrixCSC{Float64, Int64}
     @test typeof(adapt(oneArray{Float32}, Xsf).data) ==
         typeof(oneSparseMatrixCSC{Float32}(Xsf).data) ==
-        oneSparseMatrixCSC{Float32, Int32}
+        oneSparseMatrixCSC{Float32, Int64}
     @test typeof(adapt(oneArray, Xsc).data) ==
         typeof(oneSparseMatrixCSC(Xsc).data) ==
-        oneSparseMatrixCSC{ComplexF64, Int32}
+        oneSparseMatrixCSC{ComplexF64, Int64}
     @test typeof(adapt(oneArray{ComplexF32}, Xsc).data) ==
         typeof(oneSparseMatrixCSC{ComplexF32}(Xsc).data) ==
-        oneSparseMatrixCSC{ComplexF32, Int32}
-    @test typeof(oneSparseMatrixCSR(Xsi).data) == oneSparseMatrixCSR{Int64, Int32}
-    @test typeof(oneSparseMatrixCSR{Int32}(Xsi).data) == oneSparseMatrixCSR{Int32, Int32}
-    @test typeof(oneSparseMatrixCSR(Xsf).data) == oneSparseMatrixCSR{Float64, Int32}
-    @test typeof(oneSparseMatrixCSR{Float32}(Xsf).data) == oneSparseMatrixCSR{Float32, Int32}
-    @test typeof(oneSparseMatrixCSR(Xsc).data) == oneSparseMatrixCSR{ComplexF64, Int32}
-    @test typeof(oneSparseMatrixCSR{ComplexF32}(Xsc).data) == oneSparseMatrixCSR{ComplexF32, Int32}
+        oneSparseMatrixCSC{ComplexF32, Int64}
+    @test typeof(oneSparseMatrixCSR(Xsi).data) == oneSparseMatrixCSR{Int64, Int64}
+    @test typeof(oneSparseMatrixCSR{Int32}(Xsi).data) == oneSparseMatrixCSR{Int32, Int64}
+    @test typeof(oneSparseMatrixCSR(Xsf).data) == oneSparseMatrixCSR{Float64, Int64}
+    @test typeof(oneSparseMatrixCSR{Float32}(Xsf).data) == oneSparseMatrixCSR{Float32, Int64}
+    @test typeof(oneSparseMatrixCSR(Xsc).data) == oneSparseMatrixCSR{ComplexF64, Int64}
+    @test typeof(oneSparseMatrixCSR{ComplexF32}(Xsc).data) == oneSparseMatrixCSR{ComplexF32, Int64}
 
     # Sparse To Dense (oneAPI has no sparse vector type, so matrices only)
     @test to_dense(adapt(oneArray, Xsi)).data isa oneMatrix{Int64}
