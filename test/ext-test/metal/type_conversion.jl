@@ -46,7 +46,7 @@ using Adapt
     @test_throws ErrorException MtlArray{Float64}(Xdf)
 
     # type conversion of sparse arrays
-    # Metal has no sparse GPU array type, so sparse arrays are densified automatically
+    # Metal has no sparse GPU array type, so sparse arrays are converted to dense arrays automatically
     @test typeof(mtl(ψsi).data) == typeof(MtlArray(ψsi).data) <: MtlArray{Int64, 1}
     @test typeof(adapt(MtlArray{Int32}, ψsi).data) == typeof(MtlArray{Int32}(ψsi).data) <: MtlArray{Int32, 1}
     @test typeof(mtl(ψsf).data) <: MtlArray{Float32, 1}
