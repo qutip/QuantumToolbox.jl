@@ -55,7 +55,7 @@ function hilbert_dist(
         σ::QuantumObject{ObjType2},
     ) where {ObjType1 <: Union{Ket, Operator}, ObjType2 <: Union{Ket, Operator}}
     A = ket2dm(ρ) - ket2dm(σ) # check_dimensions in :(-)
-    return tr(A' * A)
+    return real(tr(A' * A))
 end
 
 @doc raw"""
