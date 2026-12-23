@@ -1,5 +1,6 @@
 using Test
 using QuantumToolbox
+using LinearAlgebra
 
 @testset "Eigenvalues" begin
     σx = sigmax()
@@ -120,6 +121,16 @@ using QuantumToolbox
     a_cav = destroy(32)
     L_cav = liouvillian(a_cav' * a_cav, [a_cav])
     @test abs(eigsolve(L_cav, sigma = 1.0e-12).values[1]) < 1.0e-10
+
+    # Hermitian operator with degenerate eigenvalues: real eigenvalues and orthonormal eigenvectors
+    H_deg = kron(qeye(3), sigmaz())
+    result_deg = eigen(H_deg)
+    U_deg = result_deg.vectors
+    @test result_deg.values isa Vector{Float64}
+    @test eigvals(H_deg) isa Vector{Float64}
+    @test eigenenergies(H_deg) ≈ [-1, -1, -1, 1, 1, 1]
+    @test U_deg' * U_deg ≈ I(6)
+    @test eigvals(H_deg; permute = false, scale = false) ≈ [-1, -1, -1, 1, 1, 1]
 
     @testset "Type Inference (eigen)" begin
         UnionType = Union{
