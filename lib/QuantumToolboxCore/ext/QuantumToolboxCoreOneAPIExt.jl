@@ -38,6 +38,12 @@ if isdefined(oneAPI, :oneMKL)
 
     QuantumToolboxCore._sparse_similar(::oneSparseMatrixCSC, args...) = sparse(args..., fmt = :csc)
     QuantumToolboxCore._sparse_similar(::oneSparseMatrixCSR, args...) = sparse(args..., fmt = :csr)
+
+    # the generic `mat2vec(::AbstractSparseMatrix)` builds a `SparseVector` via `sparsevec`,
+    # which oneMKL doesn't provide a GPU-vectorized overload, and thus hits scalar indexing.
+    # since oneAPI has no sparse vector type, go through the dense `oneArray` form instead.
+    QuantumToolboxCore.mat2vec(A::Union{oneSparseMatrixCSC, oneSparseMatrixCSR}) =
+        QuantumToolboxCore.mat2vec(QuantumToolboxCore.to_dense(A))
 end
 
 function __init__()
