@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl)
   - [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl)
   - [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl)
+- Fix `QobjEvo` throwing an `AssertionError` when built from a `Tuple` that contains only constant operators. ([#817], [#819])
+- Fix `hilbert_dist` returning a complex number. It now returns a real number. ([#821])
 
 ## [v0.52.0]
 Release date: 2026-11-13
@@ -665,4 +667,7 @@ Release date: 2024-11-13
 [#808]: https://github.com/qutip/QuantumToolbox.jl/issues/808
 [#815]: https://github.com/qutip/QuantumToolbox.jl/issues/815
 [#816]: https://github.com/qutip/QuantumToolbox.jl/issues/816
+[#817]: https://github.com/qutip/QuantumToolbox.jl/issues/817
 [#818]: https://github.com/qutip/QuantumToolbox.jl/issues/818
+[#819]: https://github.com/qutip/QuantumToolbox.jl/issues/819
+[#821]: https://github.com/qutip/QuantumToolbox.jl/issues/821

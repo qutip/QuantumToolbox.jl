@@ -110,6 +110,8 @@ end
     ψ = rand_ket(10)
     ϕ = rand_ket(10)
     @test isapprox(tracedist(ψ, ϕ)^2, hilbert_dist(ψ, ϕ) / 2; atol = 1.0e-6)
+    @test hilbert_dist(ψ, ϕ) isa Float64
+    @test hilbert_dist(ρz0, ρz1) ≈ 2.0
 
     @testset "Type Inference (trace distance)" begin
         @inferred tracedist(ψz0, ψx0)

@@ -380,6 +380,8 @@ function _QobjEvo_generate_data(op_func_list::Tuple)
     end
 
     data_const = isempty(ops_constant) ? zero(eltype(first_op)) : _make_SciMLOperator(sum(ops_constant))
+    isempty(ops_time_dep) && return first_op, data_const
+
     data_td =
         length(ops_time_dep) == 1 ? _make_SciMLOperator(ops_time_dep[1]) :
         AddedOperator(map(_make_SciMLOperator, ops_time_dep))
