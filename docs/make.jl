@@ -69,8 +69,8 @@ const PAGES = [
         "Visualization of quantum states and operators" => "users_guide/visualization.md",
         "QuantumToolbox Settings" => "users_guide/settings.md",
         "Extensions" => [
-            "Extension for CUDA.jl" => "users_guide/extensions/cuda.md",
-            "Extension for the Makie.jl ecosystem" => "users_guide/extensions/makie.md",
+            "Extension for JuliaGPU ecosystem" => "users_guide/extensions/gpu.md",
+            "Extension for Makie.jl ecosystem" => "users_guide/extensions/makie.md",
         ],
     ],
     "Resources" => [

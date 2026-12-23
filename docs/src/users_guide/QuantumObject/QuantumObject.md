@@ -14,8 +14,8 @@ The key difference between classical and quantum mechanics is the use of operato
 - `cuSPARSE.CuSparseMatrixCSR` (sparse GPU matrix)
 - and even more ...
 
-!!! note "Support for GPU arrays"
-    See [CUDA extension](@ref doc:CUDA) for more details.
+!!! note "Support for other GPU backends"
+    See [GPU extension](@ref doc:GPU) for more details.
 
 We can create a [`QuantumObject`](@ref) with a user defined data set by passing an array of data into the [`QuantumObject`](@ref):
 
@@ -233,7 +233,7 @@ to_sparse(x_d)
 ```
 
 !!! note "Convert to GPU arrays"
-    Quantum objects can be converted to GPU arrays with `cu(A)`, or with `adapt(CuArray, A)` from [`Adapt.jl`](https://github.com/JuliaGPU/Adapt.jl). See [CUDA extension](@ref doc:CUDA) for more details.
+    Quantum objects can be converted to GPU arrays. See [GPU extension](@ref doc:GPU) for more details.
 
 `QuantumToolbox` will do conversion when needed to keep everything working in any format. However these conversions could slow down computation and it is recommended to keep to one format family where possible.
 

@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fix `cu` and `adapt` for `QuantumObjectEvolution`, which previously returned the object on the CPU without converting it.
   - `cu(A)` now keeps the element type of quantum objects. The keyword argument `word_size` of `cu` is deprecated, use `adapt(CuArray{T}, A)` from `Adapt.jl` instead, e.g., `adapt(CuArray{ComplexF32}, A)`.
   - Remove type piracy of `LinearAlgebra.dot` in the CUDA extension.
+- Introduce extensions for other GPU backends ([#818]):
+  - [`AMDGPU.jl`](https://github.com/JuliaGPU/AMDGPU.jl)
+  - [`oneAPI.jl`](https://github.com/JuliaGPU/oneAPI.jl)
+  - [`Metal.jl`](https://github.com/JuliaGPU/Metal.jl)
 - Fix `QobjEvo` throwing an `AssertionError` when built from a `Tuple` that contains only constant operators. ([#817], [#819])
 - Fix `hilbert_dist` returning a complex number. It now returns a real number. ([#821])
 
@@ -664,5 +668,6 @@ Release date: 2024-11-13
 [#815]: https://github.com/qutip/QuantumToolbox.jl/issues/815
 [#816]: https://github.com/qutip/QuantumToolbox.jl/issues/816
 [#817]: https://github.com/qutip/QuantumToolbox.jl/issues/817
+[#818]: https://github.com/qutip/QuantumToolbox.jl/issues/818
 [#819]: https://github.com/qutip/QuantumToolbox.jl/issues/819
 [#821]: https://github.com/qutip/QuantumToolbox.jl/issues/821

@@ -61,8 +61,8 @@ We can extract the expectation value of the number operator ``\hat{a}^\dagger \h
 
 ## GPU Computation
 
-!!! note "Extension for CUDA.jl"
-    `QuantumToolbox.jl` provides an extension to support GPU computation. To trigger the extension, you need to install and import [`CUDA.jl`](https://github.com/JuliaGPU/CUDA.jl) together with `QuantumToolbox.jl`. See [here](@ref doc:CUDA) for more details.
+!!! note "Extension for GPU computation"
+    `QuantumToolbox.jl` provides extensions to support GPU computation on several backends. Here we use [`CUDA.jl`](https://github.com/JuliaGPU/CUDA.jl) as an example: simply install and import it together with `QuantumToolbox.jl` to trigger the extension. See [here](@ref doc:GPU) for more details.
 
 ```julia
 using QuantumToolbox

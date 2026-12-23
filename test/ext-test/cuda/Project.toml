@@ -13,5 +13,5 @@ QuantumToolbox = {path = "../../.."}
 [compat]
 Adapt = "4"
 CUDA = "6"
-CUDSS = "0.7"
+CUDSS = "0.8, 1"
 ParallelTestRunner = "2"

@@ -13,25 +13,34 @@ SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 
 [weakdeps]
+AMDGPU = "21141c5a-9bdb-4563-92ae-f87d6854732e"
 CUDACore = "bd0ed864-bdfe-4181-a5ed-ce625a5fdea2"
 cuSPARSE = "b26da814-b3bc-49ef-b0ee-c816305aa060"
 GPUArrays = "0c68f7d7-f131-5f86-a1c3-88cf8149b2d7"
 KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
+Metal = "dde4c033-4e86-420c-a63e-0dd931031962"
+oneAPI = "8f75cd03-7ff8-4ecb-9b8f-daf728133b1b"
 QuantumInterface = "5717a53b-5d69-4fa3-b976-0bf2f97ca1e5"
 
 [extensions]
+QuantumToolboxCoreAMDGPUExt = "AMDGPU"
 QuantumToolboxCoreCUDAExt = ["CUDACore", "cuSPARSE"]
 QuantumToolboxCoreGPUArraysExt = ["GPUArrays", "KernelAbstractions"]
+QuantumToolboxCoreMetalExt = "Metal"
+QuantumToolboxCoreOneAPIExt = "oneAPI"
 QuantumToolboxCoreQuantumInterfaceExt = "QuantumInterface"
 
 [compat]
 Adapt = "4"
+AMDGPU = "2.7"
 CUDACore = "6"
 cuSPARSE = "6"
 FillArrays = "1"
-GPUArrays = "11.4.1, 12.1"
+GPUArrays = "12.5"
 KernelAbstractions = "0.9, 0.10"
 LinearAlgebra = "1"
+Metal = "1"
+oneAPI = "2.12"
 QuantumInterface = "0.3.8, 0.4"
 Random = "1"
 SciMLOperators = "1.20"
