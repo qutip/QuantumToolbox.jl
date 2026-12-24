@@ -133,7 +133,7 @@ true
 """
 function LinearAlgebra.eigen(A::QuantumObject{OpType}; kwargs...) where {OpType <: Union{Operator, SuperOperator}}
     # This creates a weak Union type on CPU. See https://github.com/JuliaLang/LinearAlgebra.jl/issues/1498
-    F = eigen(to_dense(A.data); kwargs...)
+    F = _dense_eigen(eigen, to_dense(A.data); kwargs...)
 
     E = F.values
     U = F.vectors
@@ -148,4 +148,14 @@ end
 Same as [`eigen(A::QuantumObject; kwargs...)`](@ref) but for only the eigenvalues.
 """
 LinearAlgebra.eigvals(A::QuantumObject{OpType}; kwargs...) where {OpType <: Union{Operator, SuperOperator}} =
-    eigvals(to_dense(A.data); kwargs...)
+    _dense_eigen(eigvals, to_dense(A.data); kwargs...)
+
+# Newer versions of LinearAlgebra no longer check whether a dense matrix is Hermitian
+# (https://github.com/JuliaLang/LinearAlgebra.jl/pull/1717), so we do it here to keep
+# real eigenvalues and orthonormal eigenvectors for Hermitian operators. As LinearAlgebra
+# did, the balancing options `permute` and `scale` are not used for Hermitian matrices.
+function _dense_eigen(f::F, A::StridedMatrix; kwargs...) where {F}
+    ishermitian(A) && return f(Hermitian(A); Base.structdiff(values(kwargs), NamedTuple{(:permute, :scale)})...)
+    return f(A; kwargs...)
+end
+_dense_eigen(f::F, A::AbstractMatrix; kwargs...) where {F} = f(A; kwargs...)
