@@ -54,7 +54,7 @@ Our goal is to compute the derivative of the expectation value with respect to t
 \frac{\partial \langle \hat{O}(\mathbf{p}, t) \rangle}{\partial p_j} = \frac{\partial}{\partial p_j} \text{Tr}[\hat{O} \hat{\rho}(\mathbf{p}, t)] \, ,
 ```
 
-and to achieve this, we can use an AD engine like [`ForwardDiff.jl`](https://github.com/JuliaDiff/ForwardDiff.jl) (forward mode) or [`Mooncake.jl`](https://github.com/chalk-lab/Mooncake.jl) (reverse mode).
+and to achieve this, we can use an AD engine like [`ForwardDiff.jl`](https://github.com/JuliaDiff/ForwardDiff.jl) (forward mode) or [`Enzyme.jl`](https://github.com/EnzymeAD/Enzyme.jl) (reverse mode).
 
 Let's apply this to a simple example of a driven-dissipative quantum harmonic oscillator. The Hamiltonian in the drive frame is given by
 
@@ -81,7 +81,7 @@ with the gradient given by
 \end{pmatrix} \, .
 ```
 
-Although `QuantumToolbox.jl` has the [`steadystate`](@ref) function to directly compute the steady state without explicitly solving the master equation, here we use the [`mesolve`](@ref) function to integrate up to a long time $t_\mathrm{max}$, and then compute the expectation value of the number operator. We will demonstrate how to compute the gradient using both [`ForwardDiff.jl`](https://github.com/JuliaDiff/ForwardDiff.jl) and [`Mooncake.jl`](https://github.com/chalk-lab/Mooncake.jl).
+Although `QuantumToolbox.jl` has the [`steadystate`](@ref) function to directly compute the steady state without explicitly solving the master equation, here we use the [`mesolve`](@ref) function to integrate up to a long time $t_\mathrm{max}$, and then compute the expectation value of the number operator. We will demonstrate how to compute the gradient using both [`ForwardDiff.jl`](https://github.com/JuliaDiff/ForwardDiff.jl) and [`Enzyme.jl`](https://github.com/EnzymeAD/Enzyme.jl).
 
 ### [Forward Mode AD with ForwardDiff.jl](@id doc:autodiff:forward)
 
@@ -144,7 +144,7 @@ and test if the results match:
 isapprox(grad_exact, grad_fd; atol = 1e-5)
 ```
 
-### [Reverse Mode AD with Mooncake.jl](@id doc:autodiff:reverse)
+### [Reverse Mode AD with Enzyme.jl](@id doc:autodiff:reverse)
 
 Reverse-mode differentiation is significantly more challenging than forward-mode when dealing ODEs, as the complexity arises from the need to propagate gradients backward through the entire time evolution of the quantum state.
 
@@ -153,9 +153,8 @@ Reverse-mode differentiation is significantly more challenging than forward-mode
 In order to reverse-differentiate the master equation, we need to define the operators as [`QuantumObjectEvolution`](@ref) objects, which use [`SciMLOperators.jl`](https://github.com/SciML/SciMLOperators.jl) to represent parameter-dependent operators.
 
 ```@example autodiff
-using Mooncake
+using Enzyme
 using SciMLSensitivity
-using SciMLSensitivity: MooncakeVJP
 
 # For SciMLSensitivity.jl
 coef_Δ(p, t) = p[1]
@@ -172,26 +171,25 @@ function my_f_mesolve(p)
         tlist,
         progress_bar = Val(false),
         params = p,
-        sensealg = BacksolveAdjoint(autojacvec = MooncakeVJP()),
+        sensealg = BacksolveAdjoint(autojacvec = EnzymeVJP()),
     )
 
     return real(expect(a' * a, sol.states[end]))
 end
 ```
 
-And the gradient can be computed with:
+And the gradient can be computed using `Enzyme.gradient`:
 
 ```@example autodiff
-grad_cache = Mooncake.prepare_gradient_cache(my_f_mesolve, params)
-_, grad_mooncake = Mooncake.value_and_gradient!!(grad_cache, my_f_mesolve, params)
+grad_enzyme = Enzyme.gradient(Enzyme.set_runtime_activity(Enzyme.Reverse), my_f_mesolve, params)[1]
 ```
 
-Finally, we can compare the results from [`ForwardDiff.jl`](https://github.com/JuliaDiff/ForwardDiff.jl) and [`Mooncake.jl`](https://github.com/chalk-lab/Mooncake.jl):
+Finally, we can compare the results from [`ForwardDiff.jl`](https://github.com/JuliaDiff/ForwardDiff.jl) and [`Enzyme.jl`](https://github.com/EnzymeAD/Enzyme.jl):
 
 ```@example autodiff
-isapprox(grad_fd, grad_mooncake[2]; atol = 1e-5)
+isapprox(grad_fd, grad_enzyme; atol = 1e-5)
 ```
 
 ## [Conclusion](@id doc:autodiff:conclusion)
 
-In this section, we have explored the integration of automatic differentiation into `QuantumToolbox.jl`, enabling users to compute gradients of observables and cost functionals involving the time evolution of open quantum systems. We demonstrated how to differentiate the master equation using both forward mode with [`ForwardDiff.jl`](https://github.com/JuliaDiff/ForwardDiff.jl) and reverse mode with [`Mooncake.jl`](https://github.com/chalk-lab/Mooncake.jl), showcasing the flexibility and power of automatic differentiation in quantum computing applications. AD can be applied to other functions in `QuantumToolbox.jl`, although the support is still experimental and not all functions are guaranteed to be compatible. We encourage users to experiment with AD in their quantum simulations and contribute to the ongoing development of this feature.
+In this section, we have explored the integration of automatic differentiation into `QuantumToolbox.jl`, enabling users to compute gradients of observables and cost functionals involving the time evolution of open quantum systems. We demonstrated how to differentiate the master equation using both forward mode with [`ForwardDiff.jl`](https://github.com/JuliaDiff/ForwardDiff.jl) and reverse mode with [`Enzyme.jl`](https://github.com/EnzymeAD/Enzyme.jl), showcasing the flexibility and power of automatic differentiation in quantum computing applications. AD can be applied to other functions in `QuantumToolbox.jl`, although the support is still experimental and not all functions are guaranteed to be compatible. We encourage users to experiment with AD in their quantum simulations and contribute to the ongoing development of this feature.
