@@ -82,4 +82,21 @@ using Adapt
     # @test to_dense(cu(Xsi)).data isa CuMatrix{Int64} # TODO: Fix this in CUDA.jl
     @test to_dense(cu(Xsf)).data isa CuMatrix{Float64}
     @test to_dense(cu(Xsc)).data isa CuMatrix{ComplexF64}
+
+    # Matrix form of superoperators, and entries of constant operators
+    @testset "$(AType), matrix_form = $(matrix_form)" for AType in (CuSparseMatrixCSC, CuSparseMatrixCSR), matrix_form in (Val(false), Val(true))
+        a = destroy(5)
+        ρ = rand(ComplexF64, 5, 5)
+        u = matrix_form isa Val{true} ? ρ : vec(ρ)
+        Lu = cache_operator(QobjEvo(liouvillian(a + a', (a, 0.5 * a'); matrix_form)), u).data * u
+
+        L_cu = cache_operator(cu(QobjEvo(liouvillian(a + a', (a, 0.5 * a'); matrix_form))), CuArray(u)).data
+        L_gpu = cache_operator(QobjEvo(liouvillian(AType(a + a'), (AType(a), AType(0.5 * a')); matrix_form)), CuArray(u)).data
+        for L in (L_cu, L_gpu)
+            entries, restore = QuantumToolbox._destructure(L)
+            @test entries isa CuVector{ComplexF64}
+            @test Array(L * CuArray(u)) ≈ Lu
+            @test Array(restore(entries) * CuArray(u)) ≈ Lu
+        end
+    end
 end

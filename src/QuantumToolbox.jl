@@ -35,7 +35,8 @@ import QuantumToolboxCore:
     _spre,
     _spost,
     _sprepost,
-    _ptrace_oper
+    _ptrace_oper,
+    _destructure
 
 ## SciML packages (for QobjEvo, OrdinaryDiffEq, and LinearSolve)
 import SciMLBase:
@@ -67,7 +68,8 @@ import SciMLBase:
     AbstractODEIntegrator,
     AbstractODEAlgorithm,
     AbstractODESolution,
-    AbstractSDEAlgorithm
+    AbstractSDEAlgorithm,
+    AbstractAdjointSensitivityAlgorithm
 import StochasticDiffEqHighOrder: SRA2, SRIW1
 import SciMLOperators:
     cache_operator,

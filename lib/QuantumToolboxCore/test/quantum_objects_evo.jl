@@ -5,6 +5,7 @@ using SparseArrays
 using StaticArrays
 using SciMLOperators
 import SciMLOperators: AddedOperator
+import QuantumToolboxCore: _destructure
 
 @testset "Quantum Objects Evolution" begin
     # DomainError: incompatible between size of array and type
@@ -265,5 +266,30 @@ import SciMLOperators: AddedOperator
             @inferred liouvillian(H_td2, c_ops2)
             @inferred liouvillian(H_td2, c_ops2, assume_hermitian = Val(false))
         end
+    end
+
+    @testset "Entries of constant operators" begin
+        N = 5
+        a = destroy(N)
+        ρ = rand(ComplexF64, N, N)
+
+        @testset "$(to_matrix), matrix_form = $(matrix_form)" for to_matrix in (to_sparse, to_dense), matrix_form in (Val(false), Val(true))
+            H, c_ops = to_matrix(a + a'), (to_matrix(a), to_matrix(0.5 * a'))
+            u = matrix_form isa Val{true} ? ρ : vec(ρ)
+            for L in (
+                    cache_operator(QobjEvo(liouvillian(H, c_ops; matrix_form)), u).data,
+                    cache_operator(QobjEvo(liouvillian(H; matrix_form)), u).data,
+                )
+                entries, restore = @inferred _destructure(L)
+                L2 = @inferred restore(entries)
+                @test entries isa Vector{ComplexF64}
+                @test L2 * u ≈ L * u
+                @test restore(0 * entries) * u ≈ 0 * u
+            end
+        end
+
+        L = 2im * MatrixOperator(a.data) # the factor becomes part of the entries
+        entries, restore = _destructure(L)
+        @test restore(entries) * ρ ≈ 2im * a.data * ρ
     end
 end

@@ -104,10 +104,10 @@ const tlist = range(0, t_max, 100)
 Then, we define a function that take the parameters `p` as an input and returns the expectation value of the number operator at `t_max`. We also define the analytical solution of the steady state photon number and its gradient for comparison:
 
 ```@example autodiff
-function my_f_mesolve_direct(p)
+function my_f_mesolve_direct(p; kwargs...)
     H = p[1] * a' * a + p[2] * (a + a')
     c_ops = [sqrt(p[3]) * a]
-    sol = mesolve(H, ψ0, tlist, c_ops, progress_bar = Val(false))
+    sol = mesolve(H, ψ0, tlist, c_ops; progress_bar = Val(false), kwargs...)
     return real(expect(a' * a, sol.states[end]))
 end
 
@@ -150,7 +150,7 @@ Reverse-mode differentiation is significantly more challenging than forward-mode
 
 `QuantumToolbox.jl` leverages the advanced capabilities of [`SciMLSensitivity.jl`](https://github.com/SciML/SciMLSensitivity.jl) to handle this complexity. [`SciMLSensitivity.jl`](https://github.com/SciML/SciMLSensitivity.jl) implements sophisticated methods for computing gradients of ODE solutions, such as the adjoint method, which computes gradients by solving an additional "adjoint" ODE backward in time. For more details on the adjoint method and other sensitivity analysis techniques, please refer to the [`SciMLSensitivity.jl` documentation](https://docs.sciml.ai/SciMLSensitivity/stable/).
 
-In order to reverse-differentiate the master equation, we need to define the operators as [`QuantumObjectEvolution`](@ref) objects, which use [`SciMLOperators.jl`](https://github.com/SciML/SciMLOperators.jl) to represent parameter-dependent operators.
+The operators can depend on the parameters through [`QuantumObjectEvolution`](@ref) objects, which use [`SciMLOperators.jl`](https://github.com/SciML/SciMLOperators.jl) to represent parameter-dependent operators. This also supports time-dependent coefficients.
 
 ```@example autodiff
 using Mooncake
@@ -191,6 +191,20 @@ Finally, we can compare the results from [`ForwardDiff.jl`](https://github.com/J
 ```@example autodiff
 isapprox(grad_fd, grad_mooncake[2]; atol = 1e-5)
 ```
+
+If the operators do not depend on time, we can also build them directly from the parameters, as in `my_f_mesolve_direct`. The entries stored in the operators become the parameters of the ODE, and [`Mooncake.jl`](https://github.com/chalk-lab/Mooncake.jl) carries the gradient back to `p`. This is usually faster, because all the terms of the Liouvillian are summed only once, before the time evolution. Since the entries are many, `GaussAdjoint` is the recommended method:
+
+```@example autodiff
+my_f_mesolve_adjoint(p) = my_f_mesolve_direct(p; sensealg = GaussAdjoint(autojacvec = MooncakeVJP()))
+
+grad_cache = Mooncake.prepare_gradient_cache(my_f_mesolve_adjoint, params)
+_, grad_mooncake = Mooncake.value_and_gradient!!(grad_cache, my_f_mesolve_adjoint, params)
+
+isapprox(grad_fd, grad_mooncake[2]; atol = 1e-5)
+```
+
+!!! warning "Specify `sensealg`"
+    Without `sensealg`, the reverse-mode gradient of `my_f_mesolve_direct` gives an error or, with [`Enzyme.jl`](https://github.com/EnzymeAD/Enzyme.jl), it is wrongly zero.
 
 ## [Conclusion](@id doc:autodiff:conclusion)
 

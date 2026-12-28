@@ -89,7 +89,8 @@ function sesolveProblem(
 
     tspan = (tlist[1], tlist[end])
 
-    prob = ODEProblem{getVal(inplace), FullSpecialize}(U, ψ0_vec, tspan, params; kwargs4...)
+    f, p = _ode_function_and_params(U, params, get(kwargs, :sensealg, nothing))
+    prob = ODEProblem{getVal(inplace), FullSpecialize}(f, ψ0_vec, tspan, p; kwargs4...)
 
     return TimeEvolutionProblem(prob, tlist, states_type, dimensions)
 end
