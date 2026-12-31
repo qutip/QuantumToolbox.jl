@@ -6,7 +6,7 @@ import QuantumToolboxCore: getVal, makeVal
 import Adapt: Adapt, adapt
 import CUDACore: CUDACore, CuArray, CuArrayKernelAdaptor
 import cuSPARSE: cuSPARSE, CuSparseVector, CuSparseMatrixCSC, CuSparseMatrixCSR, CuSparseVecOrMat
-import SparseArrays: nonzeros, sparse
+import SparseArrays: sparse
 
 # `cu(A)` uses `CuArrayKernelAdaptor`, which converts `Float64` to `Float32`.
 # For quantum objects, we keep the element type, so `cu` only moves the data to the GPU.
@@ -35,15 +35,6 @@ end
 
 QuantumToolboxCore._sparse_similar(::CuSparseMatrixCSC, args...) = sparse(args..., fmt = :csc)
 QuantumToolboxCore._sparse_similar(::CuSparseMatrixCSR, args...) = sparse(args..., fmt = :csr)
-
-function QuantumToolboxCore._destructure(A::CuSparseMatrixCSC)
-    (; colPtr, rowVal, dims) = A
-    return nonzeros(A), x -> CuSparseMatrixCSC(colPtr, rowVal, x, dims)
-end
-function QuantumToolboxCore._destructure(A::CuSparseMatrixCSR)
-    (; rowPtr, colVal, dims) = A
-    return nonzeros(A), x -> CuSparseMatrixCSR(rowPtr, colVal, x, dims)
-end
 
 ## deprecated
 

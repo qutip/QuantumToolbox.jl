@@ -2,12 +2,23 @@ module QuantumToolboxCoreGPUArraysExt
 
 using QuantumToolboxCore
 
-import GPUArrays: GPUArrays, AbstractGPUArray, AbstractGPUSparseArray, dense_array_type
+import GPUArrays:
+    GPUArrays, AbstractGPUArray, AbstractGPUSparseArray, AbstractGPUSparseMatrixCSC, AbstractGPUSparseMatrixCSR, dense_array_type
 import KernelAbstractions: KernelAbstractions, @kernel, @Const, @index, get_backend, synchronize
+import SparseArrays: nonzeros
 
 QuantumToolboxCore.to_dense(::Type{T1}, A::AbstractGPUArray{T2}) where {T1 <: Number, T2 <: Number} = T1.(A)
 QuantumToolboxCore.to_dense(A::AbstractGPUSparseArray) = dense_array_type(typeof(A))(A)
 QuantumToolboxCore.to_dense(::Type{T}, A::AbstractGPUSparseArray) where {T <: Number} = dense_array_type(typeof(A)){T}(A)
+
+function QuantumToolboxCore._destructure(A::MT) where {MT <: AbstractGPUSparseMatrixCSC}
+    (; colPtr, rowVal, dims) = A
+    return nonzeros(A), x -> MT(colPtr, rowVal, x, dims)
+end
+function QuantumToolboxCore._destructure(A::MT) where {MT <: AbstractGPUSparseMatrixCSR}
+    (; rowPtr, colVal, dims) = A
+    return nonzeros(A), x -> MT(rowPtr, colVal, x, dims)
+end
 
 @kernel function tr_kernel!(B, @Const(A))
     # i, j, k = @index(Global, NTuple)
