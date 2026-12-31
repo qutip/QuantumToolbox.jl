@@ -238,7 +238,7 @@ import SciMLOperators: AddedOperator, MatrixOperator, ScaledOperator
         @test L_td_assume_herm(p, t) ≈ L_td_assume_not_herm(p, t) # check the matrix since H_td is itself Hermitian
 
         # test the matrix form, where the product of the matrices of `c_op1` is computed only once
-        Od_O = QuantumToolboxCore._Od_O(c_op1.data)
+        Od_O = QuantumToolboxCore._apply_quadratic(O -> O' * O, c_op1.data)
         @test Od_O isa ScaledOperator
         @test Od_O.L isa MatrixOperator
         L_td_mat = cache_operator(liouvillian(H_td, c_ops; matrix_form = Val(true)), ρ)

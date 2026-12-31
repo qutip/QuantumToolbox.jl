@@ -55,25 +55,16 @@ _liouvillian(H::ScaledOperator, assume_hermitian::Val{true}) = ScaledOperator(H.
 _liouvillian(H::AddedOperator, assume_hermitian::Val) =
     AddedOperator(map(op -> _liouvillian(op, assume_hermitian), H.ops))
 
+# Apply `f`, quadratic in `O`, directly to the constant matrix, so that only the coefficient stays lazy
+_apply_quadratic(f, O) = f(O)
+_apply_quadratic(f, O::MatrixOperator) = isconstant(O) ? MatrixOperator(f(O.A)) : f(O)
+_apply_quadratic(f, O::ScaledOperator) = ScaledOperator(conj(O.λ) * O.λ, _apply_quadratic(f, O.L))
+
 # intrinsic lindblad_dissipator
-function _lindblad_dissipator(O::MT) where {MT <: Union{AbstractMatrix, AbstractSciMLOperator}}
+_lindblad_dissipator(O) = _apply_quadratic(O) do O
     Od_O = O' * O
     return _sprepost(O, O') - (_spre(Od_O) + _spost(Od_O)) / 2
 end
-function _lindblad_dissipator(O::MatrixOperator)
-    _O = O.A
-    Od_O = _O' * _O
-    return MatrixOperator(_sprepost(_O, _O') - (_spre(Od_O) + _spost(Od_O)) / 2)
-end
-function _lindblad_dissipator(O::ScaledOperator)
-    λc_λ = conj(O.λ) * O.λ
-    return ScaledOperator(λc_λ, _lindblad_dissipator(O.L))
-end
-
-# O' * O, where the product of constant matrices is computed only once
-_Od_O(O) = O' * O
-_Od_O(O::MatrixOperator) = isconstant(O) ? MatrixOperator(O.A' * O.A) : O' * O
-_Od_O(O::ScaledOperator) = ScaledOperator(conj(O.λ) * O.λ, _Od_O(O.L))
 
 @doc raw"""
     spre(A::AbstractQuantumObject; matrix_form::Union{Bool, Val} = Val(false))
@@ -169,7 +160,7 @@ See also [`spre`](@ref), [`spost`](@ref), and [`sprepost`](@ref).
 """
 function lindblad_dissipator(O::AbstractQuantumObject{Operator}; matrix_form::Union{Bool, Val} = Val(false))
     if getVal(matrix_form)
-        Od_O = _Od_O(O.data) / 2
+        Od_O = _apply_quadratic(O -> O' * O, O.data) / 2
         O_spre = Od_O
         O_spost = SpostSuperOperator(Od_O)
         O_sprepost = SprePostSuperOperator(O.data, O.data')
@@ -247,7 +238,7 @@ function liouvillian(
             H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(H_eff_spost_data), SuperOperatorMatrixForm(), H.dimensions)
             return H_eff_spre + H_eff_spost
         else
-            c_ops_sum_data = sum(op -> _Od_O(op.data), c_ops)
+            c_ops_sum_data = sum(op -> _apply_quadratic(O -> O' * O, op.data), c_ops)
 
             H_eff_spre = QuantumObjectEvolution(H_eff_spre_data - c_ops_sum_data / 2, SuperOperatorMatrixForm(), H.dimensions)
             H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(H_eff_spost_data - c_ops_sum_data / 2), SuperOperatorMatrixForm(), H.dimensions)
