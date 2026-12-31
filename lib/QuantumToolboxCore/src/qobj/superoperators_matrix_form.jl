@@ -202,13 +202,15 @@ _is_mergeable(L::Union{AddedOperator, ComposedOperator}) = all(_is_mergeable, L.
 # The terms (λᵢ, Aᵢ) of an operator, where λᵢ = true if the term is constant
 _get_terms(L::MatrixOperator) = ((true, _materialize(L.A)),)
 _get_terms(L::AddedOperator) = _join_tuples(map(_get_terms, L.ops))
-_get_terms(L::ComposedOperator) = reduce(_mul_terms, map(_get_terms, L.ops))
+_get_terms(L::ComposedOperator) = _mul_terms(map(_get_terms, L.ops)...)
 function _get_terms(L::ScaledOperator)
     return map(_get_terms(L.L)) do (λ, A)
         isconstant(L.λ) ? (λ, convert(Number, L.λ) * A) : (_mul_coefficients(L.λ, λ), A)
     end
 end
 
+_mul_terms(xs::Tuple) = xs
+_mul_terms(xs::Tuple, ys::Tuple, zs::Tuple...) = _mul_terms(_mul_terms(xs, ys), zs...)
 _mul_terms(xs::Tuple, ys::Tuple) = _join_tuples(map(((λ, A),) -> map(((μ, B),) -> (_mul_coefficients(λ, μ), A * B), ys), xs))
 
 _mul_coefficients(λ, μ) = λ isa Bool ? μ : (μ isa Bool ? λ : λ * μ)

@@ -255,8 +255,7 @@ import SciMLOperators: AddedOperator
         @test_throws ArgumentError cache_operator(L_td, ψ)
 
         @testset "Matrix form" begin
-            ρ_out = similar(ρ.data)
-            allocations(L, dρ, ρ, p, t) = (L(dρ, ρ, nothing, p, t); @allocated L(dρ, ρ, nothing, p, t))
+            update_allocations(L, ρ, p, t) = (update_coefficients!(L, ρ, p, t); @allocated update_coefficients!(L, ρ, p, t))
 
             for H in (H_ti, QobjEvo(a' * a, coef1), H_td, H_td + 0.1im * a, H_td * H_td), c_ops_i in (nothing, (a,), (a, c_op1), c_ops),
                     assume_hermitian in (Val(true), Val(false))
@@ -265,7 +264,7 @@ import SciMLOperators: AddedOperator
 
                 @test length(L.data.ops) == 2 + (isnothing(c_ops_i) ? 0 : length(c_ops_i)) # the terms of the left- and right-multipliers are merged
                 @test L(ρ, p, t) ≈ ρ_ref
-                @test allocations(L.data, ρ_out, ρ.data, p, t) == 0
+                @test update_allocations(L.data, ρ.data, p, t) == 0
 
                 # the returned superoperator is constant, even if `L` is updated again
                 L_ti_mat = L(p, t)
