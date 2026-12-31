@@ -392,6 +392,22 @@ end
 _make_c_ops_list(c_ops) = c_ops
 _make_c_ops_list(c_ops::AbstractQuantumObject) = (c_ops,)
 
+# Right-hand side of du/dt = L u, where the parameters `p` of the ODE are the entries stored in the constant `L = restore(p)`
+struct ConstantGenerator{F}
+    restore::F
+end
+(f::ConstantGenerator)(du, u, p, t) = mul!(du, f.restore(p), u)
+(f::ConstantGenerator)(u, p, t) = f.restore(p) * u
+
+# The adjoint methods differentiate only with respect to the initial state and the parameters of the ODE. Hence, without
+# `params`, the entries of a constant generator become the parameters.
+_ode_function_and_params(L, params, sensealg) = (L, params)
+function _ode_function_and_params(L, params::NullParameters, ::AbstractAdjointSensitivityAlgorithm)
+    isconstant(L) || return L, params
+    entries, restore = _destructure(L)
+    return ConstantGenerator(restore), entries
+end
+
 function _merge_saveat(tlist, e_ops, default_options; kwargs...)
     is_empty_e_ops = isnothing(e_ops) ? true : isempty(e_ops)
     saveat = is_empty_e_ops ? tlist : [tlist[end]]

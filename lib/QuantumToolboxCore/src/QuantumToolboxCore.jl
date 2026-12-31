@@ -65,6 +65,7 @@ include("qobj/states.jl")
 include("qobj/operators.jl")
 include("qobj/superoperators_matrix_form.jl")
 include("qobj/superoperators.jl")
+include("qobj/destructure.jl")
 include("qobj/synonyms.jl")
 
 ## Other functionalities for QuantumObject

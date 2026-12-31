@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Remove type piracy of `LinearAlgebra.dot` in the CUDA extension.
 - Fix `QobjEvo` throwing an `AssertionError` when built from a `Tuple` that contains only constant operators. ([#817], [#819])
 - Fix `hilbert_dist` returning a complex number. It now returns a real number. ([#821])
+- Support the adjoint methods of `SciMLSensitivity.jl` for time-independent operators built directly from the parameters, without `QobjEvo`, by specifying `sensealg` in `sesolve` and `mesolve`. Previously, this gave an error or a zero gradient. ([#827])
+- Fix `cu` and `adapt` for superoperators in matrix form, which previously moved only a part of the matrices. ([#827])
 
 ## [v0.52.0]
 Release date: 2026-11-13
@@ -666,3 +668,4 @@ Release date: 2024-11-13
 [#817]: https://github.com/qutip/QuantumToolbox.jl/issues/817
 [#819]: https://github.com/qutip/QuantumToolbox.jl/issues/819
 [#821]: https://github.com/qutip/QuantumToolbox.jl/issues/821
+[#827]: https://github.com/qutip/QuantumToolbox.jl/issues/827

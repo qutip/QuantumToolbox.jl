@@ -142,3 +142,8 @@ SciMLOperators.getcache(op::SprePostSuperOperator) = op.cache
 
 SciMLOperators.adopt_cache(op::SprePostSuperOperator, cache, u::AbstractMatrix) =
     SciMLOperators.cache_internals(SciMLOperators.update_cache(op, cache), u)
+
+# To move the matrices to the GPU
+Adapt.adapt_structure(to, op::SpostSuperOperator) = SpostSuperOperator(adapt(to, op.R))
+Adapt.adapt_structure(to, op::SprePostSuperOperator) =
+    SprePostSuperOperator(adapt(to, op.L), adapt(to, op.R), adapt(to, op.cache))
