@@ -112,7 +112,7 @@ Furthermore, `QuantumToolbox` solves the master equation in the [`SuperOperator`
 
 ## [Matrix-form evolution](@id doc-TE:Matrix-form-evolution)
 
-By default, `QuantumToolbox` vectorizes an ``N \times N`` density matrix into a vector of length ``N^2`` and represents its Liouvillian as an ``N^2 \times N^2`` matrix. With `matrix_form = Val(true)`, the density matrix remains an [`Operator`](@ref), while lazy left- and right-multiplication operators apply terms such as ``A\rho``, ``\rho B``, and ``A\rho B`` without materializing their Kronecker products. The terms acting on the same side of ``\rho``, including the time-dependent ones, are merged into a single ``N \times N`` matrix, so the number of matrix products doesn't grow with the number of terms in the Hamiltonian.
+By default, `QuantumToolbox` vectorizes an ``N \times N`` density matrix into a vector of length ``N^2`` and represents its Liouvillian as an ``N^2 \times N^2`` matrix. With `matrix_form = Val(true)`, the density matrix remains an [`Operator`](@ref), while lazy left- and right-multiplication operators apply terms such as ``A\rho``, ``\rho B``, and ``A\rho B`` without materializing their Kronecker products.
 
 This approach can be more memory-efficient and faster when:
 
