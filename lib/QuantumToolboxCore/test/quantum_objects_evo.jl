@@ -4,7 +4,7 @@ using LinearAlgebra
 using SparseArrays
 using StaticArrays
 using SciMLOperators
-import SciMLOperators: AddedOperator
+import SciMLOperators: AddedOperator, MatrixOperator, ScaledOperator
 
 @testset "Quantum Objects Evolution" begin
     # DomainError: incompatible between size of array and type
@@ -236,6 +236,14 @@ import SciMLOperators: AddedOperator
         @test length(L_td_assume_herm.data.ops) == 3 # 1-time-indep. + 2-time-dep.
         @test length(L_td_assume_not_herm.data.ops) == 5 # 1-time-indep. + 2 x 2-time-dep.
         @test L_td_assume_herm(p, t) ≈ L_td_assume_not_herm(p, t) # check the matrix since H_td is itself Hermitian
+
+        # test the matrix form, where the product of the matrices of `c_op1` is computed only once
+        Od_O = QuantumToolboxCore._Od_O(c_op1.data)
+        @test Od_O isa ScaledOperator
+        @test Od_O.L isa MatrixOperator
+        L_td_mat = cache_operator(liouvillian(H_td, c_ops; matrix_form = Val(true)), ρ)
+        update_coefficients!(L_td_mat.data, ρ.data, p, t)
+        @test operator_to_vector(L_td_mat * ρ) ≈ L_ti * ρvec
 
         coef_wrong1(t) = nothing
         coef_wrong2(p, t::ComplexF64) = nothing
