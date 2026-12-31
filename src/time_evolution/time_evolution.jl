@@ -392,11 +392,7 @@ end
 _make_c_ops_list(c_ops) = c_ops
 _make_c_ops_list(c_ops::AbstractQuantumObject) = (c_ops,)
 
-@doc raw"""
-    ConstantGenerator(restore)
-
-Right-hand side of ``\dot{u} = L u``, where the parameters `p` of the ODE are the entries stored in the constant generator ``L = `` `restore(p)`.
-"""
+# Right-hand side of du/dt = L u, where the parameters `p` of the ODE are the entries stored in the constant `L = restore(p)`
 struct ConstantGenerator{F}
     restore::F
 end
