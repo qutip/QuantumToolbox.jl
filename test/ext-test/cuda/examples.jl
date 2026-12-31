@@ -54,3 +54,23 @@ import SparseArrays: SparseMatrixCSC
     @test all([isapprox(sol_cpu64.expect[i], sol_gpu64_mat.expect[i]) for i in 1:length(tlist)])
     @test all([isapprox(sol_cpu32.expect[i], sol_gpu32_mat.expect[i]; atol = 1.0f-6) for i in 1:length(tlist)])
 end
+
+@testset "CUDA (time-dependent matrix form)" begin
+    N = 20
+    coef(p, t) = p[1] * cos(t)
+    coef_loss(p, t) = sqrt(p[2])
+
+    a_cpu = destroy(N)
+    a_gpu = cu(a_cpu)
+    ψ0 = fock(N, 3)
+    tlist = range(0, 10, 100)
+    params = [0.5, 0.1]
+
+    sol_cpu, sol_gpu = map(((a_cpu, ψ0, Val(false)), (a_gpu, cu(ψ0), Val(true)))) do (a, ψ, matrix_form)
+        H = a' * a + QobjEvo(a + a', coef)
+        c_ops = (0.1 * a', QobjEvo(a, coef_loss))
+        mesolve(H, ψ, tlist, c_ops; e_ops = [a' * a], params, progress_bar = Val(false), matrix_form)
+    end
+
+    @test sol_gpu.expect ≈ sol_cpu.expect
+end

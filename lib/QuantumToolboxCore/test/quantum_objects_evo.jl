@@ -254,6 +254,34 @@ import SciMLOperators: AddedOperator
 
         @test_throws ArgumentError cache_operator(L_td, ψ)
 
+        @testset "Matrix form" begin
+            ρ_out = similar(ρ.data)
+            allocations(L, dρ, ρ, p, t) = (L(dρ, ρ, nothing, p, t); @allocated L(dρ, ρ, nothing, p, t))
+
+            for H in (H_ti, QobjEvo(a' * a, coef1), H_td, H_td + 0.1im * a, H_td * H_td), c_ops_i in (nothing, (a,), (a, c_op1), c_ops),
+                    assume_hermitian in (Val(true), Val(false))
+                ρ_ref = vector_to_operator(QobjEvo(liouvillian(H, c_ops_i; assume_hermitian))(p, t) * ρvec)
+                L = cache_operator(liouvillian(H, c_ops_i; assume_hermitian, matrix_form = Val(true)), ρ)
+
+                @test length(L.data.ops) == 2 + (isnothing(c_ops_i) ? 0 : length(c_ops_i)) # the terms of the left- and right-multipliers are merged
+                @test L(ρ, p, t) ≈ ρ_ref
+                @test allocations(L.data, ρ_out, ρ.data, p, t) == 0
+
+                # the returned superoperator is constant, even if `L` is updated again
+                L_ti_mat = L(p, t)
+                L(p, t + 1)
+                @test isconstant(L_ti_mat) == true
+                @test L_ti_mat * ρ ≈ ρ_ref
+
+                # the coefficients don't depend on the state
+                update_coefficients!(L.data, nothing, p, t)
+                @test L * ρ ≈ ρ_ref
+            end
+
+            D = cache_operator(lindblad_dissipator(c_op2; matrix_form = Val(true)), ρ)
+            @test D(ρ, p, t) ≈ vector_to_operator(lindblad_dissipator(c_op2)(p, t) * ρvec)
+        end
+
         @testset "Type Inference" begin
             H_td2 = H_td + QobjEvo(a + a', coef3)
             c_ops1 = (a, a')
@@ -264,6 +292,7 @@ import SciMLOperators: AddedOperator
             @inferred liouvillian(H_td2, c_ops1)
             @inferred liouvillian(H_td2, c_ops2)
             @inferred liouvillian(H_td2, c_ops2, assume_hermitian = Val(false))
+            @inferred liouvillian(H_td2, c_ops2, matrix_form = Val(true))
         end
     end
 end

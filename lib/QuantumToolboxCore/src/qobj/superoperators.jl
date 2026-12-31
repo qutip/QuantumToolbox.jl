@@ -164,7 +164,7 @@ See also [`spre`](@ref), [`spost`](@ref), and [`sprepost`](@ref).
 """
 function lindblad_dissipator(O::AbstractQuantumObject{Operator}; matrix_form::Union{Bool, Val} = Val(false))
     if getVal(matrix_form)
-        Od_O = O.data' * O.data / 2
+        Od_O = _merge_terms(O.data' * O.data / 2)
         O_spre = Od_O
         O_spost = SpostSuperOperator(Od_O)
         O_sprepost = SprePostSuperOperator(O.data, O.data')
@@ -238,14 +238,14 @@ function liouvillian(
         end
 
         if isnothing(c_ops)
-            H_eff_spre = QuantumObjectEvolution(H_eff_spre_data, SuperOperatorMatrixForm(), H.dimensions)
-            H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(H_eff_spost_data), SuperOperatorMatrixForm(), H.dimensions)
+            H_eff_spre = QuantumObjectEvolution(_merge_terms(H_eff_spre_data), SuperOperatorMatrixForm(), H.dimensions)
+            H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(_merge_terms(H_eff_spost_data)), SuperOperatorMatrixForm(), H.dimensions)
             return H_eff_spre + H_eff_spost
         else
             c_ops_sum_data = sum(op -> op.data' * op.data, c_ops)
 
-            H_eff_spre = QuantumObjectEvolution(H_eff_spre_data - c_ops_sum_data / 2, SuperOperatorMatrixForm(), H.dimensions)
-            H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(H_eff_spost_data - c_ops_sum_data / 2), SuperOperatorMatrixForm(), H.dimensions)
+            H_eff_spre = QuantumObjectEvolution(_merge_terms(H_eff_spre_data - c_ops_sum_data / 2), SuperOperatorMatrixForm(), H.dimensions)
+            H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(_merge_terms(H_eff_spost_data - c_ops_sum_data / 2)), SuperOperatorMatrixForm(), H.dimensions)
             H_eff_sprepost = _sum_lindblad_sprepost_terms(c_ops)
 
             return H_eff_spre + H_eff_spost + H_eff_sprepost

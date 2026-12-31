@@ -524,11 +524,12 @@ Calculate the time-dependent [`QuantumObjectEvolution`](@ref) object `A` at time
 - `t`: The time at which the coefficients are evaluated.
 
 # Returns
-- `A::QuantumObject`: The output state.
+- `A::QuantumObject`: The operator at time `t`. A [`SuperOperatorMatrixForm`](@ref) has no matrix representation, thus it is returned as a constant [`QuantumObjectEvolution`](@ref).
 """
 function (A::QuantumObjectEvolution)(p, t)
     # We put 0 in the place of `u` because the time-dependence doesn't depend on the state
     update_coefficients!(A.data, 0, p, t)
+    issupermatform(A) && return QuantumObjectEvolution(_freeze_coefficients(A.data), A.type, A.dimensions)
     return QuantumObject(concretize(A.data), A.type, A.dimensions)
 end
 
