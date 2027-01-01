@@ -92,7 +92,7 @@ Test groups (set `GROUP` env var): "All", "Main", "Code-Quality", "AutoDiff", "M
 ### Code Quality & Formatting
 ```bash
 make format                  # Format code with Runic
-make setup                   # Install dev dependencies (Runic, Changelog)
+make setup                   # Install dev dependencies (Runic)
 ```
 
 Uses Aqua.jl and JET.jl for static analysis (see [test/main-test/code-quality/](../test/main-test/code-quality/)).

@@ -1,21 +1,6 @@
 # ChangeLog
 
-All notable changes to [`QuantumToolbox.jl`](https://github.com/qutip/QuantumToolbox.jl) will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased](https://github.com/qutip/QuantumToolbox.jl/tree/main)
-
-- Fix wrong gradients of `sesolve` and `mesolve` with the adjoint methods of `SciMLSensitivity.jl` other than `BacksolveAdjoint` (e.g. `InterpolatingAdjoint` and `GaussAdjoint`), by no longer setting `save_everystep = false`, which is already the default. ([#808])
-- Fix `eigsolve` with `sigma` for sparse complex matrices (e.g., Liouvillians), which now use `UMFPACKFactorization` by default, as the real ones. The default sparse LU of `LinearSolve.jl` uses static pivoting and could miss the eigenvalue closest to `sigma`. ([#816])
-- Updates for GPU (CUDA) arrays ([#815]):
-  - Support `Adapt.jl` for `QuantumObject` and `QuantumObjectEvolution`. This is now the standard way to convert quantum objects between CPU and GPU arrays, e.g., `adapt(CuArray, A)`, `adapt(CuArray{ComplexF32}, A)` or `adapt(Array, A)` (after `using Adapt`). It also works for quantum objects inside a `Tuple` or `NamedTuple`.
-  - Fix `cu` and `adapt` for `QuantumObjectEvolution`, which previously returned the object on the CPU without converting it.
-  - `cu(A)` now keeps the element type of quantum objects. The keyword argument `word_size` of `cu` is deprecated, use `adapt(CuArray{T}, A)` from `Adapt.jl` instead, e.g., `adapt(CuArray{ComplexF32}, A)`.
-  - Remove type piracy of `LinearAlgebra.dot` in the CUDA extension.
-- Fix `QobjEvo` throwing an `AssertionError` when built from a `Tuple` that contains only constant operators. ([#817], [#819])
-- Fix `hilbert_dist` returning a complex number. It now returns a real number. ([#821])
+This file is not updated anymore, and only contains the changes up to `v0.52.0`. The release notes of all the versions are available in the [documentation](https://qutip.org/QuantumToolbox.jl/stable/resources/changelog), and those of the newer versions also in the [GitHub releases](https://github.com/qutip/QuantumToolbox.jl/releases).
 
 ## [v0.52.0]
 Release date: 2026-11-13
@@ -660,9 +645,3 @@ Release date: 2024-11-13
 [#803]: https://github.com/qutip/QuantumToolbox.jl/issues/803
 [#805]: https://github.com/qutip/QuantumToolbox.jl/issues/805
 [#807]: https://github.com/qutip/QuantumToolbox.jl/issues/807
-[#808]: https://github.com/qutip/QuantumToolbox.jl/issues/808
-[#815]: https://github.com/qutip/QuantumToolbox.jl/issues/815
-[#816]: https://github.com/qutip/QuantumToolbox.jl/issues/816
-[#817]: https://github.com/qutip/QuantumToolbox.jl/issues/817
-[#819]: https://github.com/qutip/QuantumToolbox.jl/issues/819
-[#821]: https://github.com/qutip/QuantumToolbox.jl/issues/821

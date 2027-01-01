@@ -16,7 +16,7 @@
     - Write and make sure all the runtests pass. See [here](@ref doc-Contribute:Runtests) for more details.
     - Make sure all the changes match the `Julia` code format (style). See [here](@ref doc-Contribute:Julia-Code-Format) for more details.
     - Improve and make sure the documentation can be built successfully. See [here](@ref doc-Contribute:Documentation) for more details.
-    - Update changelog. See [here](@ref doc-Contribute:ChangeLog) for more details.
+    - Describe the changes in the `Release notes` section of the pull request. See [here](@ref doc-Contribute:Release-Notes) for more details.
 - Add the changed files to the `git` staging area `git add <file1> <file2> ...`, and then create some commits with short-but-descriptive names: `git commit`.
 - Push the changes to your fork (`origin`): `git push -u origin <branch-name>`. You won’t be able to push to the remote (`qutip`) repositories directly.
 - Go to the GitHub website for the repository you are contributing to, click on the “Pull Requests” tab, click the “New Pull Request” button, and follow the instructions there.
@@ -43,7 +43,6 @@ make testgroups # show the available test groups
 make test       # run the tests
 make format     # format codes with Runic
 make docs       # instantiate and build the documentation
-make changelog  # generate changelog
 make help       # view all commands
 ```
 
@@ -144,25 +143,44 @@ make vitepress
 
 This will start a local Vitepress site of documentation at `http://localhost:5173` in your computer.
 
-### [ChangeLog](@id doc-Contribute:ChangeLog)
+### [Release notes](@id doc-Contribute:Release-Notes)
 
-The changelog is written in the file `CHANGELOG.md` in the repository. If you add some changes to the repository and made a PR, you should also add some messages or release notes together with the related PRs/issues entries to `CHANGELOG.md`. For example, add a new line in `CHANGELOG.md`:
+The release notes of each version are generated from the pull requests (PRs), so there is no changelog file to update. When you open a PR, describe the change for the users of the package in the `Release notes` section of the PR description. One or two sentences are usually enough, and the PR number is added automatically. For example:
 
 ```markdown
-- some messages to describe the changes. ([#issue-ID], [#PR-ID])
+## Release notes
+`hilbert_dist` now returns a real number instead of a complex one.
 ```
 
-See also the [ChangeLog page](@ref ChangeLog) for more examples.
+If the PR contains several changes, write them as a list. See also the [ChangeLog page](@ref ChangeLog) for more examples.
 
-After that, you can run the following command under the *__root directory of the repository__* you are working on:
+One of the maintainers will then add a label to the PR, which selects where the change appears in the release notes:
 
-!!! note "Requirements"
-    If this is your first time running `make` command in the local repository you are working on or you just had reinstalled `Julia`, you should run `make setup` first.
+- `breaking`: changes that can break the code of the users. Please also explain how to update the code.
+- `enhancement`: new features and improvements.
+- `bug`: bug fixes.
 
-```shell
-make changelog
+If the change is not relevant for the users (e.g., a change in the CI pipelines), the label `Skip ChangeLog` is used instead, and the PR will not appear in the release notes.
+
+## [Release a new version](@id doc-Contribute:Release)
+
+This section is for the maintainers of `QuantumToolbox.jl`.
+
+1. Run the [`Bump Version`](https://github.com/qutip/QuantumToolbox.jl/actions/workflows/bump-version.yml) workflow. It opens a PR with the new version numbers and, if `QuantumToolbox` is bumped, a draft of its release notes.
+2. Edit the draft in the description of that PR: write a short introduction and polish the entries. Changes merged after the PR was opened must be added by hand. Then, merge the PR.
+3. Register the new version by commenting on [this issue](https://github.com/qutip/QuantumToolbox.jl/issues/400), with the release notes at the end of the comment:
+
+```markdown
+@JuliaRegistrator register()
+
+Release notes:
+
+<paste the release notes here>
 ```
 
-This will automatically generate the full URLs for the references to PRs/issues by utilizing [`Changelog.jl`](https://github.com/JuliaDocs/Changelog.jl).
+If the libraries are also bumped, register them first (e.g., with `@JuliaRegistrator register() subdir=lib/QuantumToolboxCore`). Each package must be available in the General registry before registering the ones that depend on it.
 
-If the changes you made are not necessary to be recorded in `CHANGELOG.md`, you can add the label `[Skip ChangeLog]` to the PR you made in the GitHub repository.
+!!! note "Breaking releases"
+    The release notes of a breaking release must contain the word "breaking" or "changelog", otherwise the registration is not merged automatically. This also applies to the libraries.
+
+Once the registration is merged, `TagBot` creates the GitHub release with these release notes. They also appear in the [ChangeLog page](@ref ChangeLog), which is generated from the GitHub releases when the documentation is built. If you edit a release afterwards, re-run the `Documentation` workflow of its tag to update the page.
