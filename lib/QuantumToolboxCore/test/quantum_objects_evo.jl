@@ -205,8 +205,23 @@ import SciMLOperators: AddedOperator
         @test isoper(H_td) == true
         @test QobjEvo(a, coef1) == QobjEvo((a, coef1))
 
-        # SuperOperator
+        # product with a constant operator
         X = a * a'
+        for (A_td, A_ti) in (
+                (H_td * X, H_ti * X),
+                (X * H_td, X * H_ti),
+                (spre(H_td) * spost(X), spre(H_ti) * spost(X)),
+                (sprepost(H_td, X), sprepost(H_ti, X)),
+                (sprepost(X, H_td), sprepost(X, H_ti)),
+            )
+            @test isconstant(A_td) == false
+            @test A_td(p, t) ≈ A_ti
+        end
+        @test isconstant(QobjEvo(a) * X) == true
+        @test (QobjEvo(a) * X)(p, t) ≈ a * X
+        @test (X * QobjEvo(a))(p, t) ≈ X * a
+
+        # SuperOperator
         c_op1 = QobjEvo(a', coef1)
         c_op2 = QobjEvo(((a, coef2), (X, coef3)))
         c_ops = (c_op1, c_op2)

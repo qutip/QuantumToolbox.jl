@@ -11,7 +11,7 @@ _spost(B::AbstractMatrix{T}) where {T} = kron(transpose(B), Eye{T}(size(B, 1)))
 _spost(B::Adjoint{T, <:AbstractMatrix}) where {T} = kron(conj(parent(B)), Eye{T}(size(parent(B), 1))) # avoiding nested Transpose{Adjoint} wrapper
 _sprepost(A::AbstractMatrix, B::AbstractMatrix) = kron(transpose(B), A)
 _sprepost(A::AbstractMatrix, B::Adjoint) = kron(conj(parent(B)), A) # avoiding nested Transpose{Adjoint} wrapper
-_sprepost(A, B) = _spre(A) * _spost(B) # for any other input types
+_sprepost(A, B) = _lazy_mul(_spre(A), _spost(B)) # for any other input types
 
 ## if input is AbstractSciMLOperator
 ## some of them are optimized to speed things up

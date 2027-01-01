@@ -63,11 +63,17 @@ end
 Base.:(*)(n::T, A::AbstractQuantumObject) where {T <: Number} = get_typename_wrapper(A)((n * I) * A.data, A.type, A.dimensions)
 Base.:(*)(A::AbstractQuantumObject, n::T) where {T <: Number} = n * A # it is necessary to call the method above (otherwise we will obtain incorrect type for Ket and OperatorKet)
 
+# product of the `data` of two operators
+## `SciMLOperators.jl` evaluates the product of an operator with a matrix, while here it has to stay time-dependent
+_lazy_mul(A, B) = A * B
+_lazy_mul(A::AbstractSciMLOperator, B::AbstractMatrix) = isconstant(A) ? A * B : A * MatrixOperator(B)
+_lazy_mul(A::AbstractMatrix, B::AbstractSciMLOperator) = isconstant(B) ? A * B : MatrixOperator(A) * B
+
 # multiplication (two quantum objects)
 function Base.:(*)(A::AbstractQuantumObject{Operator}, B::AbstractQuantumObject{Operator})
     check_mul_dimensions(A, B)
     QType = promote_op_type(A, B)
-    return QType(A.data * B.data, Operator(), Dimensions(A.dimensions.to, B.dimensions.from))
+    return QType(_lazy_mul(A.data, B.data), Operator(), Dimensions(A.dimensions.to, B.dimensions.from))
 end
 function Base.:(*)(A::AbstractQuantumObject{Operator}, B::QuantumObject{Ket})
     check_mul_dimensions(A, B)
@@ -88,7 +94,7 @@ end
 function Base.:(*)(A::AbstractQuantumObject{SuperOperator}, B::AbstractQuantumObject{SuperOperator})
     check_mul_dimensions(A, B)
     QType = promote_op_type(A, B)
-    return QType(A.data * B.data, SuperOperator(), Dimensions(A.dimensions.to, B.dimensions.from))
+    return QType(_lazy_mul(A.data, B.data), SuperOperator(), Dimensions(A.dimensions.to, B.dimensions.from))
 end
 function Base.:(*)(A::AbstractQuantumObject{SuperOperatorMatrixForm}, B::QuantumObject{Operator})
     check_mul_dimensions(A, B)
