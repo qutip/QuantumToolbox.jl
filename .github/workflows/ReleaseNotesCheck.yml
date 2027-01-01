@@ -1,0 +1,26 @@
+# Check that every pull request has a label and a "Release notes" section, which are used to generate the release notes
+# Can be skipped with the `Skip ChangeLog` label
+name: Release Notes Check
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  release-notes:
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.pull_request.draft }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - name: Check label and release notes
+        run: |
+          julia -e '
+            using Pkg; Pkg.add("JSON")
+            include(".github/scripts/release_notes.jl")
+            exit(check_release_notes() ? 0 : 1)
+          '

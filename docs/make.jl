@@ -2,7 +2,6 @@ using QuantumToolbox
 using Documenter
 using DocumenterVitepress
 using DocumenterCitations
-using Changelog
 
 using LinearAlgebra
 
@@ -25,9 +24,9 @@ bib = CitationBibliography(
     style = :authoryear,
 )
 
-# generate changelog
-Changelog.generate(
-    Changelog.Documenter(),
+# generate changelog from the GitHub releases and CHANGELOG.md
+include("changelog.jl")
+generate_changelog(
     joinpath(@__DIR__, "..", "CHANGELOG.md"),
     joinpath(@__DIR__, "src", "resources", "changelog.md");
     repo = "qutip/QuantumToolbox.jl",

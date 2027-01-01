@@ -44,6 +44,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the release notes need the commits since the last release
 
       - name: Setup Julia
         uses: julia-actions/setup-julia@v3
@@ -58,6 +60,7 @@ jobs:
           julia -e '
             using Pkg; Pkg.add("JSON")
             using TOML, Dates, JSON
+            include(".github/scripts/release_notes.jl")
 
             project_file(package) = package == "QuantumToolbox" ? "Project.toml" : "lib/$(package)/Project.toml"
 
@@ -75,9 +78,8 @@ jobs:
 
             # get library labels from .github/library-label.json
             library_labels = JSON.parsefile(".github/library-label.json")
-            labels = [library_labels[pkg] for pkg in package_list if haskey(library_labels, pkg)]
+            labels = [SKIP_LABEL; [library_labels[pkg] for pkg in package_list if haskey(library_labels, pkg)]]
 
-            old_QT_version = TOML.parsefile("Project.toml")["version"]
             old_versions = Dict{String,VersionNumber}()
             new_versions = Dict{String,VersionNumber}()
             changed_files = String[]
@@ -98,32 +100,31 @@ jobs:
 
             branch = "bump-version-" * Dates.format(now(), "yyyymmdd")
             title = "Bump " * join(["$pkg to v$(new_versions[pkg])" for pkg in package_list], ", ")
-            body = "This PR bumps the version(s) for the following package(s) and updates CHANGELOG:\n\n" * join(["- $pkg: v$(old_versions[pkg]) -> v$(new_versions[pkg])" for pkg in package_list], "\n")
+            body = "This PR bumps the version(s) for the following package(s):\n\n" * join(["- $pkg: v$(old_versions[pkg]) -> v$(new_versions[pkg])" for pkg in package_list], "\n") * "\n"
+            if "QuantumToolbox" in package_list
+              body *= "\nEdit the draft of the release notes below, and use it to [register the new version](https://qutip.org/QuantumToolbox.jl/dev/resources/contributing#doc-Contribute:Release) after merging this PR.\n"
+              body *= "\n## Release notes\n\n" * draft_release_notes()
+            end
+            write(ENV["PR_BODY_FILE"], body)
 
             open(ENV["GITHUB_OUTPUT"], "a") do io
               println(io, "branch_name=$branch")
               println(io, "pr_title=$title")
               println(io, "changed_files=$(join(changed_files, " "))")
-              println(io, "old_QT_version=$old_QT_version")
-              println(io, "new_versions=$(JSON.json(new_versions))")
               println(io, "labels=$(join(labels, ","))")
-
-              # since body is multi-line, so it needs to use heredoc-style delimiter syntax
-              println(io, "pr_body<<PR_BODY_EOF")
-              println(io, body)
-              println(io, "PR_BODY_EOF")
             end
           '
         env:
           BUMPS: ${{ toJSON(inputs) }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BODY_FILE: ${{ runner.temp }}/pr_body.md
 
       - name: Create Pull Request
-        id: create_pr
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BRANCH_NAME: ${{ steps.updates.outputs.branch_name }}
           PR_TITLE: ${{ steps.updates.outputs.pr_title }}
-          PR_BODY: ${{ steps.updates.outputs.pr_body }}
+          PR_BODY_FILE: ${{ runner.temp }}/pr_body.md
           CHANGED_FILES: ${{ steps.updates.outputs.changed_files }}
           LABELS: ${{ steps.updates.outputs.labels }}
         run: |
@@ -139,11 +140,9 @@ jobs:
             --base main \
             --head "$BRANCH_NAME" \
             --title "$PR_TITLE" \
-            --body "$PR_BODY")
+            --body-file "$PR_BODY_FILE")
 
-          PR_NUMBER="${PR_URL##*/}"
-
-          # add library labels to the PR
+          # add labels to the PR
           if [ -n "$LABELS" ]; then
             IFS=',' read -ra LABEL_LIST <<< "$LABELS"
             LABEL_ARGS=()
@@ -154,55 +153,3 @@ jobs:
           fi
 
           echo "Created PR: $PR_URL"
-          {
-            echo "pr_url=$PR_URL"
-            echo "pr_number=$PR_NUMBER"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Update CHANGELOG.md
-        env:
-          BRANCH_NAME: ${{ steps.updates.outputs.branch_name }}
-          OLD_QT_VERSION: ${{ steps.updates.outputs.old_QT_version }}
-          NEW_VERSIONS: ${{ steps.updates.outputs.new_versions }}
-          PR_NUMBER: ${{ steps.create_pr.outputs.pr_number }}
-        run: |
-          julia -e '
-            using Pkg; Pkg.add(["Changelog", "JSON"])
-            using Dates, Changelog, JSON
-
-            new_versions = JSON.parse(ENV["NEW_VERSIONS"])
-            v_QT = ENV["OLD_QT_VERSION"]
-            pr_number = ENV["PR_NUMBER"]
-            package_list = collect(keys(new_versions))
-
-            # get changelog file and content
-            changelog_file = "CHANGELOG.md"
-            content = read(changelog_file, String)
-
-            # changelog for all libraries except QuantumToolbox
-            for pkg in package_list
-              if pkg != "QuantumToolbox"
-                new_v = new_versions[pkg]
-                marker = "\n\n## [v$v_QT]"
-                insertion = "\n- [lib] Bump `$pkg` version to `v$new_v`. ([#$pr_number])$marker"
-                global content = replace(content, marker => insertion)
-              end
-            end
-
-            # changelog for QuantumToolbox (must be updated after libraries)
-            if "QuantumToolbox" in package_list
-              new_v = new_versions["QuantumToolbox"]
-              marker = "## [Unreleased](https://github.com/qutip/QuantumToolbox.jl/tree/main)"
-              insertion = "$marker\n\n\n\n## [v$new_v]\nRelease date: $(Dates.format(now(), "yyyy-mm-dd"))"
-              global content = replace(content, marker => insertion)
-            end
-
-            # write CHANGELOG.md
-            write(changelog_file, content)
-            Changelog.generate(Changelog.CommonMark(), changelog_file; repo = "qutip/QuantumToolbox.jl")
-            println("Updated $changelog_file")
-          '
-
-          git add CHANGELOG.md
-          git commit -m "[no ci] Update CHANGELOG"
-          git push origin "$BRANCH_NAME"
