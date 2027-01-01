@@ -23,6 +23,7 @@ import SciMLOperators:
     ScaledOperator,
     AddedOperator,
     ComposedOperator,
+    update_coefficients,
     update_coefficients!,
     concretize
 

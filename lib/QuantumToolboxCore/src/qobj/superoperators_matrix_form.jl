@@ -54,15 +54,11 @@ function Base.:*(A::SpostSuperOperator, B::AbstractMatrix)
     return C
 end
 
-SciMLOperators.isconstant(op::SpostSuperOperator) = isconstant(op.R)
+SciMLOperators.getops(op::SpostSuperOperator) = (op.R,)
+SciMLOperators.update_coefficients(op::SpostSuperOperator, u, p, t) = SpostSuperOperator(update_coefficients(op.R, u, p, t))
 SciMLOperators.iscached(op::SpostSuperOperator) = true  # no cache needed
 
 SciMLOperators.cache_internals(op::SpostSuperOperator, u::AbstractMatrix) = SpostSuperOperator(cache_operator(op.R, u))
-
-function SciMLOperators.update_coefficients!(op::SpostSuperOperator, u, p, t)
-    update_coefficients!(op.R, u, p, t)
-    return op
-end
 
 @doc raw"""
     SprePostSuperOperator{T, LOp <: Union{AbstractMatrix, AbstractSciMLOperator}, ROp <: Union{AbstractMatrix, AbstractSciMLOperator}, CT} <: AbstractSciMLOperator{T}
@@ -124,14 +120,10 @@ function Base.:*(A::SprePostSuperOperator, B::AbstractMatrix)
     return C
 end
 
-SciMLOperators.isconstant(op::SprePostSuperOperator) = isconstant(op.L) && isconstant(op.R)
+SciMLOperators.getops(op::SprePostSuperOperator) = (op.L, op.R)
+SciMLOperators.update_coefficients(op::SprePostSuperOperator, u, p, t) =
+    SprePostSuperOperator(update_coefficients(op.L, u, p, t), update_coefficients(op.R, u, p, t), op.cache)
 SciMLOperators.iscached(op::SprePostSuperOperator) = op.cache !== nothing
-
-function SciMLOperators.update_coefficients!(op::SprePostSuperOperator, u, p, t)
-    update_coefficients!(op.L, u, p, t)
-    update_coefficients!(op.R, u, p, t)
-    return op
-end
 
 SciMLOperators.cache_self(op::SprePostSuperOperator, u::AbstractMatrix) = SprePostSuperOperator(op.L, op.R, similar(u))
 
@@ -142,12 +134,3 @@ SciMLOperators.getcache(op::SprePostSuperOperator) = op.cache
 
 SciMLOperators.adopt_cache(op::SprePostSuperOperator, cache, u::AbstractMatrix) =
     SciMLOperators.cache_internals(SciMLOperators.update_cache(op, cache), u)
-
-# Constant operator with the current values of the coefficients of `op`
-_freeze_coefficients(op::AbstractMatrix) = op
-_freeze_coefficients(op::AbstractSciMLOperator) = isconstant(op) ? op : MatrixOperator(copy(concretize(op)))
-_freeze_coefficients(op::ScaledOperator) = ScaledOperator(convert(Number, op.λ), _freeze_coefficients(op.L))
-_freeze_coefficients(op::AddedOperator) = AddedOperator(map(_freeze_coefficients, op.ops))
-_freeze_coefficients(op::ComposedOperator) = ComposedOperator(map(_freeze_coefficients, op.ops), op.cache)
-_freeze_coefficients(op::SpostSuperOperator) = SpostSuperOperator(_freeze_coefficients(op.R))
-_freeze_coefficients(op::SprePostSuperOperator) = SprePostSuperOperator(_freeze_coefficients(op.L), _freeze_coefficients(op.R), op.cache)

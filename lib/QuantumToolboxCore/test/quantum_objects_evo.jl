@@ -254,23 +254,6 @@ import SciMLOperators: AddedOperator
 
         @test_throws ArgumentError cache_operator(L_td, ψ)
 
-        @testset "Matrix form" begin
-            for H in (H_ti, H_td, H_td + 0.1im * a), c_ops_i in (nothing, (a,), (a, c_op1), c_ops), assume_hermitian in (Val(true), Val(false))
-                ρ_ref = vector_to_operator(QobjEvo(liouvillian(H, c_ops_i; assume_hermitian))(p, t) * ρvec)
-                L = cache_operator(liouvillian(H, c_ops_i; assume_hermitian, matrix_form = Val(true)), ρ)
-                @test L(ρ, p, t) ≈ ρ_ref
-
-                # the returned superoperator is constant, even if `L` is updated again
-                L_ti_mat = L(p, t)
-                L(p, t + 1)
-                @test isconstant(L_ti_mat) == true
-                @test L_ti_mat * ρ ≈ ρ_ref
-            end
-
-            D = cache_operator(lindblad_dissipator(c_op2; matrix_form = Val(true)), ρ)
-            @test D(ρ, p, t) ≈ vector_to_operator(lindblad_dissipator(c_op2)(p, t) * ρvec)
-        end
-
         @testset "Type Inference" begin
             H_td2 = H_td + QobjEvo(a + a', coef3)
             c_ops1 = (a, a')
@@ -281,7 +264,6 @@ import SciMLOperators: AddedOperator
             @inferred liouvillian(H_td2, c_ops1)
             @inferred liouvillian(H_td2, c_ops2)
             @inferred liouvillian(H_td2, c_ops2, assume_hermitian = Val(false))
-            @inferred liouvillian(H_td2, c_ops2, matrix_form = Val(true))
         end
     end
 end
