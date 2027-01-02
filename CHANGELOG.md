@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix `QobjEvo` throwing an `AssertionError` when built from a `Tuple` that contains only constant operators. ([#817], [#819])
 - Fix `hilbert_dist` returning a complex number. It now returns a real number. ([#821])
 - Make the matrix form (`matrix_form = Val(true)`) faster for time-dependent collapse operators, by computing the products of their matrices only once. ([#826])
+- Fix the product of a time-dependent `QobjEvo` with a constant `Qobj`, which evaluated the coefficients immediately and was no longer time-dependent. ([#828], [#826])
 
 ## [v0.52.0]
 Release date: 2026-11-13
@@ -668,3 +669,4 @@ Release date: 2024-11-13
 [#819]: https://github.com/qutip/QuantumToolbox.jl/issues/819
 [#821]: https://github.com/qutip/QuantumToolbox.jl/issues/821
 [#826]: https://github.com/qutip/QuantumToolbox.jl/issues/826
+[#828]: https://github.com/qutip/QuantumToolbox.jl/issues/828

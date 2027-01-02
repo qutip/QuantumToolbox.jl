@@ -63,11 +63,22 @@ end
 Base.:(*)(n::T, A::AbstractQuantumObject) where {T <: Number} = get_typename_wrapper(A)((n * I) * A.data, A.type, A.dimensions)
 Base.:(*)(A::AbstractQuantumObject, n::T) where {T <: Number} = n * A # it is necessary to call the method above (otherwise we will obtain incorrect type for Ket and OperatorKet)
 
+# product of the `data` of two operators
+## the constant matrices are multiplied only once, and only the coefficients stay lazy
+_nonlazy_mul(A, B) = A * B
+_nonlazy_mul(A::AbstractSciMLOperator, B::AbstractMatrix) = _nonlazy_mul(A, MatrixOperator(B))
+_nonlazy_mul(A::AbstractMatrix, B::AbstractSciMLOperator) = _nonlazy_mul(MatrixOperator(A), B)
+_nonlazy_mul(A::MatrixOperator, B::MatrixOperator) = isconstant(A) && isconstant(B) ? MatrixOperator(A.A * B.A) : A * B
+_nonlazy_mul(A::ScaledOperator, B::AbstractSciMLOperator) = ScaledOperator(A.λ, _nonlazy_mul(A.L, B))
+_nonlazy_mul(A::MatrixOperator, B::ScaledOperator) = ScaledOperator(B.λ, _nonlazy_mul(A, B.L))
+_nonlazy_mul(A::AddedOperator, B::MatrixOperator) = AddedOperator(map(op -> _nonlazy_mul(op, B), A.ops))
+_nonlazy_mul(A::MatrixOperator, B::AddedOperator) = AddedOperator(map(op -> _nonlazy_mul(A, op), B.ops))
+
 # multiplication (two quantum objects)
 function Base.:(*)(A::AbstractQuantumObject{Operator}, B::AbstractQuantumObject{Operator})
     check_mul_dimensions(A, B)
     QType = promote_op_type(A, B)
-    return QType(A.data * B.data, Operator(), Dimensions(A.dimensions.to, B.dimensions.from))
+    return QType(_nonlazy_mul(A.data, B.data), Operator(), Dimensions(A.dimensions.to, B.dimensions.from))
 end
 function Base.:(*)(A::AbstractQuantumObject{Operator}, B::QuantumObject{Ket})
     check_mul_dimensions(A, B)
@@ -88,7 +99,7 @@ end
 function Base.:(*)(A::AbstractQuantumObject{SuperOperator}, B::AbstractQuantumObject{SuperOperator})
     check_mul_dimensions(A, B)
     QType = promote_op_type(A, B)
-    return QType(A.data * B.data, SuperOperator(), Dimensions(A.dimensions.to, B.dimensions.from))
+    return QType(_nonlazy_mul(A.data, B.data), SuperOperator(), Dimensions(A.dimensions.to, B.dimensions.from))
 end
 function Base.:(*)(A::AbstractQuantumObject{SuperOperatorMatrixForm}, B::QuantumObject{Operator})
     check_mul_dimensions(A, B)

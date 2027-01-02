@@ -11,7 +11,7 @@ _spost(B::AbstractMatrix{T}) where {T} = kron(transpose(B), Eye{T}(size(B, 1)))
 _spost(B::Adjoint{T, <:AbstractMatrix}) where {T} = kron(conj(parent(B)), Eye{T}(size(parent(B), 1))) # avoiding nested Transpose{Adjoint} wrapper
 _sprepost(A::AbstractMatrix, B::AbstractMatrix) = kron(transpose(B), A)
 _sprepost(A::AbstractMatrix, B::Adjoint) = kron(conj(parent(B)), A) # avoiding nested Transpose{Adjoint} wrapper
-_sprepost(A, B) = _spre(A) * _spost(B) # for any other input types
+_sprepost(A, B) = _nonlazy_mul(_spre(A), _spost(B)) # for any other input types
 
 ## if input is AbstractSciMLOperator
 ## some of them are optimized to speed things up
@@ -54,11 +54,6 @@ end
 _liouvillian(H::ScaledOperator, assume_hermitian::Val{true}) = ScaledOperator(H.λ, _liouvillian(H.L, assume_hermitian))
 _liouvillian(H::AddedOperator, assume_hermitian::Val) =
     AddedOperator(map(op -> _liouvillian(op, assume_hermitian), H.ops))
-
-# Product of two operators, where the constant matrices are multiplied only once and only the coefficients stay lazy
-_nonlazy_mul(A, B) = A * B
-_nonlazy_mul(A::MatrixOperator, B::MatrixOperator) = isconstant(A) && isconstant(B) ? MatrixOperator(A.A * B.A) : A * B
-_nonlazy_mul(A::ScaledOperator, B::ScaledOperator) = ScaledOperator(A.λ * B.λ, _nonlazy_mul(A.L, B.L))
 
 # intrinsic lindblad_dissipator
 function _lindblad_dissipator(O::MT) where {MT <: Union{AbstractMatrix, AbstractSciMLOperator}}
