@@ -11,7 +11,7 @@ _spost(B::AbstractMatrix{T}) where {T} = kron(transpose(B), Eye{T}(size(B, 1)))
 _spost(B::Adjoint{T, <:AbstractMatrix}) where {T} = kron(conj(parent(B)), Eye{T}(size(parent(B), 1))) # avoiding nested Transpose{Adjoint} wrapper
 _sprepost(A::AbstractMatrix, B::AbstractMatrix) = kron(transpose(B), A)
 _sprepost(A::AbstractMatrix, B::Adjoint) = kron(conj(parent(B)), A) # avoiding nested Transpose{Adjoint} wrapper
-_sprepost(A, B) = _spre(A) * _spost(B) # for any other input types
+_sprepost(A, B) = _nonlazy_mul(_spre(A), _spost(B)) # for any other input types
 
 ## if input is AbstractSciMLOperator
 ## some of them are optimized to speed things up
@@ -60,15 +60,8 @@ function _lindblad_dissipator(O::MT) where {MT <: Union{AbstractMatrix, Abstract
     Od_O = O' * O
     return _sprepost(O, O') - (_spre(Od_O) + _spost(Od_O)) / 2
 end
-function _lindblad_dissipator(O::MatrixOperator)
-    _O = O.A
-    Od_O = _O' * _O
-    return MatrixOperator(_sprepost(_O, _O') - (_spre(Od_O) + _spost(Od_O)) / 2)
-end
-function _lindblad_dissipator(O::ScaledOperator)
-    λc_λ = conj(O.λ) * O.λ
-    return ScaledOperator(λc_λ, _lindblad_dissipator(O.L))
-end
+_lindblad_dissipator(O::MatrixOperator) = MatrixOperator(_lindblad_dissipator(O.A))
+_lindblad_dissipator(O::ScaledOperator) = ScaledOperator(conj(O.λ) * O.λ, _lindblad_dissipator(O.L))
 
 @doc raw"""
     spre(A::AbstractQuantumObject; matrix_form::Union{Bool, Val} = Val(false))
@@ -164,7 +157,7 @@ See also [`spre`](@ref), [`spost`](@ref), and [`sprepost`](@ref).
 """
 function lindblad_dissipator(O::AbstractQuantumObject{Operator}; matrix_form::Union{Bool, Val} = Val(false))
     if getVal(matrix_form)
-        Od_O = O.data' * O.data / 2
+        Od_O = _nonlazy_mul(O.data', O.data) / 2
         O_spre = Od_O
         O_spost = SpostSuperOperator(Od_O)
         O_sprepost = SprePostSuperOperator(O.data, O.data')
@@ -242,7 +235,7 @@ function liouvillian(
             H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(H_eff_spost_data), SuperOperatorMatrixForm(), H.dimensions)
             return H_eff_spre + H_eff_spost
         else
-            c_ops_sum_data = sum(op -> op.data' * op.data, c_ops)
+            c_ops_sum_data = sum(op -> _nonlazy_mul(op.data', op.data), c_ops)
 
             H_eff_spre = QuantumObjectEvolution(H_eff_spre_data - c_ops_sum_data / 2, SuperOperatorMatrixForm(), H.dimensions)
             H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(H_eff_spost_data - c_ops_sum_data / 2), SuperOperatorMatrixForm(), H.dimensions)
