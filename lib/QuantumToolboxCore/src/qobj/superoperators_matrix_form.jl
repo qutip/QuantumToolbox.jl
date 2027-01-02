@@ -55,6 +55,7 @@ function Base.:*(A::SpostSuperOperator, B::AbstractMatrix)
 end
 
 SciMLOperators.getops(op::SpostSuperOperator) = (op.R,)
+SciMLOperators.isconstant(op::SpostSuperOperator) = isconstant(op.R)
 SciMLOperators.update_coefficients(op::SpostSuperOperator, u, p, t) = SpostSuperOperator(update_coefficients(op.R, u, p, t))
 SciMLOperators.iscached(op::SpostSuperOperator) = true  # no cache needed
 
@@ -121,6 +122,7 @@ function Base.:*(A::SprePostSuperOperator, B::AbstractMatrix)
 end
 
 SciMLOperators.getops(op::SprePostSuperOperator) = (op.L, op.R)
+SciMLOperators.isconstant(op::SprePostSuperOperator) = isconstant(op.L) && isconstant(op.R)
 SciMLOperators.update_coefficients(op::SprePostSuperOperator, u, p, t) =
     SprePostSuperOperator(update_coefficients(op.L, u, p, t), update_coefficients(op.R, u, p, t), op.cache)
 SciMLOperators.iscached(op::SprePostSuperOperator) = op.cache !== nothing
