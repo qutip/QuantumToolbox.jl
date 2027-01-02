@@ -56,9 +56,9 @@ _liouvillian(H::AddedOperator, assume_hermitian::Val) =
     AddedOperator(map(op -> _liouvillian(op, assume_hermitian), H.ops))
 
 # Product of two operators, where the constant matrices are multiplied only once and only the coefficients stay lazy
-_mul(A, B) = A * B
-_mul(A::MatrixOperator, B::MatrixOperator) = isconstant(A) && isconstant(B) ? MatrixOperator(A.A * B.A) : A * B
-_mul(A::ScaledOperator, B::ScaledOperator) = ScaledOperator(A.λ * B.λ, _mul(A.L, B.L))
+_nonlazy_mul(A, B) = A * B
+_nonlazy_mul(A::MatrixOperator, B::MatrixOperator) = isconstant(A) && isconstant(B) ? MatrixOperator(A.A * B.A) : A * B
+_nonlazy_mul(A::ScaledOperator, B::ScaledOperator) = ScaledOperator(A.λ * B.λ, _nonlazy_mul(A.L, B.L))
 
 # intrinsic lindblad_dissipator
 function _lindblad_dissipator(O::MT) where {MT <: Union{AbstractMatrix, AbstractSciMLOperator}}
@@ -162,7 +162,7 @@ See also [`spre`](@ref), [`spost`](@ref), and [`sprepost`](@ref).
 """
 function lindblad_dissipator(O::AbstractQuantumObject{Operator}; matrix_form::Union{Bool, Val} = Val(false))
     if getVal(matrix_form)
-        Od_O = _mul(O.data', O.data) / 2
+        Od_O = _nonlazy_mul(O.data', O.data) / 2
         O_spre = Od_O
         O_spost = SpostSuperOperator(Od_O)
         O_sprepost = SprePostSuperOperator(O.data, O.data')
@@ -240,7 +240,7 @@ function liouvillian(
             H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(H_eff_spost_data), SuperOperatorMatrixForm(), H.dimensions)
             return H_eff_spre + H_eff_spost
         else
-            c_ops_sum_data = sum(op -> _mul(op.data', op.data), c_ops)
+            c_ops_sum_data = sum(op -> _nonlazy_mul(op.data', op.data), c_ops)
 
             H_eff_spre = QuantumObjectEvolution(H_eff_spre_data - c_ops_sum_data / 2, SuperOperatorMatrixForm(), H.dimensions)
             H_eff_spost = QuantumObjectEvolution(SpostSuperOperator(H_eff_spost_data - c_ops_sum_data / 2), SuperOperatorMatrixForm(), H.dimensions)
