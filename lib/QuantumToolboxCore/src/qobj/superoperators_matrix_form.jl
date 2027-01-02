@@ -54,15 +54,12 @@ function Base.:*(A::SpostSuperOperator, B::AbstractMatrix)
     return C
 end
 
+SciMLOperators.getops(op::SpostSuperOperator) = (op.R,)
 SciMLOperators.isconstant(op::SpostSuperOperator) = isconstant(op.R)
+SciMLOperators.update_coefficients(op::SpostSuperOperator, u, p, t) = SpostSuperOperator(update_coefficients(op.R, u, p, t))
 SciMLOperators.iscached(op::SpostSuperOperator) = true  # no cache needed
 
 SciMLOperators.cache_internals(op::SpostSuperOperator, u::AbstractMatrix) = SpostSuperOperator(cache_operator(op.R, u))
-
-function SciMLOperators.update_coefficients!(op::SpostSuperOperator, u::AbstractMatrix, p, t)
-    update_coefficients!(op.R, u, p, t)
-    return op
-end
 
 @doc raw"""
     SprePostSuperOperator{T, LOp <: Union{AbstractMatrix, AbstractSciMLOperator}, ROp <: Union{AbstractMatrix, AbstractSciMLOperator}, CT} <: AbstractSciMLOperator{T}
@@ -124,14 +121,11 @@ function Base.:*(A::SprePostSuperOperator, B::AbstractMatrix)
     return C
 end
 
+SciMLOperators.getops(op::SprePostSuperOperator) = (op.L, op.R)
 SciMLOperators.isconstant(op::SprePostSuperOperator) = isconstant(op.L) && isconstant(op.R)
+SciMLOperators.update_coefficients(op::SprePostSuperOperator, u, p, t) =
+    SprePostSuperOperator(update_coefficients(op.L, u, p, t), update_coefficients(op.R, u, p, t), op.cache)
 SciMLOperators.iscached(op::SprePostSuperOperator) = op.cache !== nothing
-
-function SciMLOperators.update_coefficients!(op::SprePostSuperOperator, u::AbstractMatrix, p, t)
-    update_coefficients!(op.L, u, p, t)
-    update_coefficients!(op.R, u, p, t)
-    return op
-end
 
 SciMLOperators.cache_self(op::SprePostSuperOperator, u::AbstractMatrix) = SprePostSuperOperator(op.L, op.R, similar(u))
 

@@ -525,8 +525,13 @@ Calculate the time-dependent [`QuantumObjectEvolution`](@ref) object `A` at time
 
 # Returns
 - `A::QuantumObject`: The output state.
+
+!!! note
+    A [`SuperOperatorMatrixForm`](@ref) has no matrix representation, so this method throws an error. Use [`(A::QuantumObjectEvolution)(ψ, p, t)`](@ref) instead.
 """
 function (A::QuantumObjectEvolution)(p, t)
+    issupermatform(A) && throw(ArgumentError("A superoperator in matrix form has no matrix representation. Use `A(ρ, p, t)` to apply it to a density matrix."))
+
     # We put 0 in the place of `u` because the time-dependence doesn't depend on the state
     update_coefficients!(A.data, 0, p, t)
     return QuantumObject(concretize(A.data), A.type, A.dimensions)
